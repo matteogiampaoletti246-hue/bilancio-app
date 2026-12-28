@@ -46,6 +46,7 @@ nav svg,.tool svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-wi
 .bc{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}.bc .ic{width:20px;height:20px;margin:0}.bc i{flex:1;height:9px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden}.bc u{display:block;height:100%;border-radius:5px}.bc span{width:80px;text-align:right;font-variant-numeric:tabular-nums}
 .dc{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:12px;background:rgba(255,255,255,.1);color:#b9c0d0;white-space:nowrap}.dc.su{background:rgba(95,224,176,.14);color:var(--g)}.dc.giu{background:rgba(255,125,134,.14);color:var(--r)}
 .gc{padding:14px 2px 4px}.gc .big{font-size:38px;line-height:1.2}.gc .r{padding:0}.gc svg{display:block;width:100%;margin-top:10px}.gc g{cursor:pointer}.gc .bk{opacity:.42;transition:opacity .2s}.gc .on .bk{opacity:1}.gc text{text-anchor:middle;font-size:11px;fill:#a9b0c0}.gc .me{font-size:10px;opacity:.75}.gc .on text{fill:#fff}
+.ini{display:block;margin:2px auto 0;background:none;border:0;font-size:13px;color:#a9b0c0;padding:8px 14px}#il0{width:110px;text-align:right}
 #pane{min-height:55vh}#pane:empty{min-height:0}
 #alto{position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 14px);z-index:25;pointer-events:none;background:linear-gradient(#121826 env(safe-area-inset-top,0px),rgba(18,24,38,0));opacity:0;transition:opacity .2s}#alto.on{opacity:1}
 [data-fa],[data-sc]{cursor:pointer;transition:opacity .25s}#app{cursor:default}.bar{height:8px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;border-radius:5px}
@@ -98,7 +99,7 @@ const ni=['home','log','chart','inv'].indexOf(tab),ind=document.querySelector('.
 if(tab==='home'){
 const dt=new Date().toLocaleDateString('it-IT',{day:'numeric',month:'long'});
 h=`<div class="r"><div class="s" id="lab">Totale · ${dt}</div><button class="tool" id="agg" aria-label="Aggiorna prezzi"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2 6M20 4v7h-7"/></svg></button></div>
-<div class="big" id="val">${money(k.tot)}</div>${graficoSoldi(k)}
+<div class="big" id="val">${money(k.tot)}</div>${graficoSoldi(k)}${moduloInizio()}
 <div class="c"><div class="r"><div><div class="s">${I_SCARTO}Scarto col bankroll</div><b style="font-size:30px;color:var(--a)">${sg(k.scarto)}</b></div><div class="s m" style="text-align:right;white-space:nowrap">${I_REALE}reale ${eur(k.reale)}<br>${I_ATTESO}atteso ${eur(k.ipo)}<br>${I_SPESE}extra ${sg(k.extra)}</div></div>${last?`<div class="s">${sg(rd(k.scarto-last.scarto))} dall’ultimo controllo (${esc(last.d)})</div>`:''}</div>
 <div class="grid"><div class="tile"><div class="s">${SOLDI}Liquidità</div><b>${eur(rd(k.reale-k.inv))}</b></div><div class="tile" data-t="inv"><div class="s">${I_INV}Investimenti</div><b>${eur(rd(k.inv+k.gain))}</b><span style="font-size:13px;color:${col(etfOra(k).g)}">${sg(etfOra(k).g)}</span></div></div>
 ${(()=>{const n=new Date(),m=S.moves.filter(x=>{const d=new Date(when(x.d));return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear()}),u=rd(-m.filter(x=>x.v<0).reduce((a,x)=>a+x.v,0)),e=rd(m.filter(x=>x.v>0).reduce((a,x)=>a+x.v,0));return `<div class="tile" data-t="log" data-s2="moves"><div class="r"><span class="s">${n.toLocaleDateString('it-IT',{month:'long'})}</span><span class="s">${m.length} movimenti ›</span></div><div class="r"><b style="color:var(--r)">− ${eur(u)}</b><b style="color:var(--g)">+ ${eur(e)}</b></div><div class="bar" style="margin:8px 0 0;background:#5fe0b0"><i style="width:${u+e?u/(u+e)*100:0}%;background:#ff7d86"></i></div></div>`})()}
@@ -174,8 +175,10 @@ const boxResa=(r)=>`<div id="pc" style="text-align:right;color:${col(r.d)};font-
 function soldi(k){const now=Date.now(),v=port(),keys=Object.keys(v.h).filter(x=>P[x]),L={},D={},I={},f={};
 keys.forEach(x=>{L[x]=lotti(x);D[x]=daily(x);I[x]=intra(x);f[x]=((S.hold||[]).find(y=>y.s===x)||{}).f||1});
 const etf=(t,pr)=>keys.reduce((a,x)=>a+L[x].reduce((s,l)=>s+(l.t<=t?l.q*pr(x)*f[x]:0),0),0),fisso=v.mkt-etf(now,x=>last(x));
-const mv=S.moves.map(m=>({t:Math.min(when(m.d)+432e5,now-1),v:m.v,n:m.t}));
-const an=S.checks.map(c=>({t:Math.min(when(c.d)+648e5,now-2),v:c.reale-(c.inv??S.invested),c})).sort((a,b)=>a.t-b.t);an.push({t:now,v:k.reale-k.inv});
+// punto di partenza scelto da te: da quel giorno la liquidità iniziale più ogni movimento
+const st=S.inizio&&{t:new Date(S.inizio.d+'T12:00').getTime(),v:S.inizio.v};
+const mv=S.moves.map(m=>({t:Math.min(when(m.d)+432e5+1000,now-1),v:m.v,n:m.t})).filter(m=>!st||m.t>st.t);
+const an=S.checks.map(c=>({t:Math.min(when(c.d)+648e5,now-2),v:c.reale-(c.inv??S.invested),c})).filter(a=>!st||a.t>st.t).sort((a,b)=>a.t-b.t);if(st)an.unshift(st);an.push({t:now,v:k.reale-k.inv});
 const somma=(a,b)=>mv.reduce((s,m)=>s+(m.t>a&&m.t<=b?m.v:0),0);
 // tra due controlli i movimenti fanno scalini, il resto della differenza si distribuisce nei giorni
 const liq=t=>{let i=an.findIndex(a=>a.t>=t);if(i<0)i=an.length-1;const B=an[i];if(!i)return B.v-somma(t,B.t);const A=an[i-1];return A.v+somma(A.t,t)+(B.v-A.v-somma(A.t,B.t))*(t-A.t)/(B.t-A.t||1)};
@@ -189,6 +192,9 @@ const p=[...tempi].filter(t=>t>=da&&t<now).sort((a,b)=>a-b).map(t=>punto(t,liq(t
 an.forEach(a=>{const q=a.c&&p.find(x=>x.t===a.t);if(q)q.chk=a.c});
 mv.forEach(m=>{const d=iso(m.t),q=p.find(x=>!x.chk&&x.t>=m.t&&iso(x.t)===d)||p.find(x=>iso(x.t)===d);if(q)q.mov.push(m)});
 return p}
+let modIn=false;
+function moduloInizio(){if(range!=='all')return'';const i=S.inizio;if(i&&!modIn)return`<button class="ini" data-ini="1">Inizio: ${giorno(new Date(i.d+'T12:00'))} · cambia</button>`;
+return`<div class="c"><b>Inizio del grafico</b><div class="s">Da che giorno partire e quanta liquidità avevi, investimenti esclusi.</div><div class="r" style="margin-top:8px"><label for="id0">Giorno</label><input id="id0" type="date" max="${iso(Date.now())}" value="${esc(T.id0??(i?i.d:''))}"></div><div class="r" style="margin-top:8px"><label for="il0">Liquidità iniziale</label><span class="eu"><input id="il0" inputmode="decimal" autocomplete="off" value="${esc(T.il0??(i?String(i.v).replace('.',','):''))}">€</span></div><button class="p" id="ini0">Salva inizio</button></div>`}
 const CAP='Liquidità + investimenti · i pallini sono i controlli';
 function graficoSoldi(k){const p=soldi(k);let body='<p class="s" style="padding:30px 16px;text-align:center">Ancora pochi dati per questo periodo.</p>';CUR=null;
 if(p.length>1){body=draw(p,'#ffbd66',150).replace('<line class="sl"',p.filter(q=>q.chk).map(q=>`<circle cx="${q.x}" cy="${q.y}" r="3.2" fill="#121826" stroke="#fff" stroke-width="1.6"/>`).join('')+'<line class="sl"');CUR={p,ora:['1g','1s','1m'].includes(range),soldi:true}}
@@ -290,6 +296,7 @@ dock.addEventListener('touchmove',e=>{e.preventDefault();if(D)dockA(e.touches[0]
 dock.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'&&!e.button){dock.setPointerCapture(e.pointerId);dockGiu(e.clientX)}});
 dock.addEventListener('pointermove',e=>{if(D&&e.pointerType!=='touch')dockA(e.clientX)});
 ['pointerup','pointercancel','lostpointercapture'].forEach(n=>dock.addEventListener(n,e=>{if(e.pointerType!=='touch')dockSu()}));
+addEventListener('input',e=>{if(['id0','il0'].includes(e.target.id))T[e.target.id]=e.target.value});
 addEventListener('blur',dockSu);document.addEventListener('visibilitychange',dockSu);dock.addEventListener('contextmenu',e=>e.preventDefault());
 // swipe sulle pagine: Home, Controlli, Movimenti, Analisi, Titoli. Verso sinistra sulle righe resta "Elimina"
 let W=null;const GIRO=[['home'],['log','checks'],['log','moves'],['chart'],['inv']];
@@ -316,7 +323,7 @@ if(b.id==='chiudi'){document.activeElement.blur();tab=prima;render();scrollTo(0,
 else if(b.dataset.da){if(sure(b)){S.accounts.splice(+b.dataset.da,1);save()}}
 else if(b.id==='na'){const n=$('nn').value.trim();if(n){S.accounts.push({n,v:0});save()}}
 else if(b.id==='buy'||b.id==='sell'){const q=num($('oq').value),v=num($('oe').value),k=$('os').value,d=$('od').value;if(!k||!d||!(q>0)||!(v>0)){say('Compila titolo, data, azioni e totale.');return}if(b.id==='sell'&&q>((port().h[k]||{}).q||0)+1e-9){say('Non hai abbastanza azioni registrate.');return}S.ops.push({s:k,date:d,q:b.id==='buy'?q:-q,eur:rd(v)});save()}
-else if(b.id==='chk'){const campi=[...document.querySelectorAll('#app input.v')],val=campi.map(i=>i.value.trim()?num(i.value):NaN);if(val.some(v=>!isFinite(v))){say('Compila tutti i campi prima di salvare.');scrollTo(0,0);return}const pre=foto(),id=Date.now();campi.forEach((i,n)=>{const v=rd(val[n]);if(i.dataset.a)S.accounts[+i.dataset.a].v=v;else if(i.id==='mk')S.market=v;else S.bankroll=v});slega(id);const k=calc();S.checks.push({id,pre,post:foto(),d:today(),reale:k.reale,ipo:k.ipo,scarto:k.scarto,extra:k.extra,inv:k.inv,bk:S.bankroll,tot:k.tot});T={};tab='log';sub='checks';save()}
+else if(b.dataset.ini){modIn=true;render()}else if(b.id==='ini0'){const d=$('id0').value,v=$('il0').value.trim()?num($('il0').value):NaN;if(!d||d>=iso(Date.now())||!isFinite(v)){say('Scegli un giorno passato e scrivi la liquidità.');scrollTo(0,0);return}S.inizio={d,v:rd(v)};delete T.id0;delete T.il0;modIn=false;document.activeElement.blur();save();render();scrollTo(0,0)}else if(b.id==='chk'){const campi=[...document.querySelectorAll('#app input.v')],val=campi.map(i=>i.value.trim()?num(i.value):NaN);if(val.some(v=>!isFinite(v))){say('Compila tutti i campi prima di salvare.');scrollTo(0,0);return}const pre=foto(),id=Date.now();campi.forEach((i,n)=>{const v=rd(val[n]);if(i.dataset.a)S.accounts[+i.dataset.a].v=v;else if(i.id==='mk')S.market=v;else S.bankroll=v});slega(id);const k=calc();S.checks.push({id,pre,post:foto(),d:today(),reale:k.reale,ipo:k.ipo,scarto:k.scarto,extra:k.extra,inv:k.inv,bk:S.bankroll,tot:k.tot});T={};tab='log';sub='checks';save()}
 else if(b.dataset.m){mese=+b.dataset.m;det=null;fresh=null;render()}else if(b.id==='in'||b.id==='out'){const v=Math.abs(num($('mv').value));if(!v){say('Scrivi un importo valido.');return}const mv=rd(b.id==='in'?v:-v),c=S.accounts[0];if(c){c.v=rd(c.v+mv);delete T['a:'+c.n]}S.moves.push({d:today(),t:$('md').value.trim()||'Senza nome',v:mv,a:!!c});document.activeElement.blur();tab='log';sub='moves';mese=null;fresh=S.moves.length-1;say('');save();scrollTo(0,0)}});
 document.addEventListener('change',e=>{const i=e.target;if(!i.classList.contains('v'))return;const key=i.dataset.a?'a:'+S.accounts[+i.dataset.a].n:i.id;if(!i.value.trim()){delete T[key];return}const v=num(i.value);if(!isFinite(v)){say('Importo non valido.');return}
 T[key]=i.value;say('')});
@@ -339,7 +346,7 @@ function unisci(){if(!vivi)return;for(const k in vivi){const p=vivi[k],o=P[k];if
 const aperto=()=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Berlin'})),h=d.getHours();return d.getDay()%6&&h>=7&&h<23};
 function dalVivo(){if(document.hidden||performance.now()-ultimaV<55000||(vivi&&!aperto()))return;ultimaV=performance.now();fetch(SERV).then(r=>r.ok?r.json():null).then(d=>{if(!d||JSON.stringify(d)===JSON.stringify(vivi))return;vivi=d;unisci();ridisegna()}).catch(()=>{})}
 dalVivo();setInterval(dalVivo,60000);document.addEventListener('visibilitychange',dalVivo);
-const V='18';
+const V='19';
 // Aggiornamento automatico: controlla ogni 5 secondi mentre l'app è aperta e ricarica da sola, restando nella stessa schermata
 function versione(){if(location.protocol==='file:'||document.hidden)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const n=t.trim();if(!/^\d+$/.test(n)||n===V||location.search==='?v='+n||tab==='add'||G||D||scrub||document.activeElement.matches('input,select'))return;try{sessionStorage.setItem('posto',JSON.stringify([tab,sub,scrollY]))}catch(e){}location.replace('?v='+n)}).catch(()=>{})}
 try{const x=JSON.parse(sessionStorage.getItem('posto'));sessionStorage.removeItem('posto');if(x){[tab,sub]=x;render();scrollTo(0,x[2])}}catch(e){}
