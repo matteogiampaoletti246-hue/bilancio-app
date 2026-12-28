@@ -318,8 +318,15 @@ say('');$('nav').hidden=false;render();
 try{const u=S.checks[S.checks.length-1],c=S.accounts[0];if(!localStorage.getItem('fix600')&&c&&u){if(c.v===600){c.v=rd(u.reale-(u.inv??S.invested));localStorage.setItem('bilancio',JSON.stringify(S))}localStorage.setItem('fix600','1')}}catch(e){}
 try{if(!localStorage.getItem('fix11')){localStorage.setItem('bilancio_prima11',JSON.stringify(S));ripristina(S.checks[S.checks.length-1]);localStorage.setItem('bilancio',JSON.stringify(S));localStorage.setItem('fix11','1');render()}}catch(e){}
 let vecchi='';
-const aggiorna=()=>fetch('https://raw.githubusercontent.com/matteogiampaoletti246-hue/bilancio-app/main/prezzi.json',{cache:'no-store'}).then(r=>r.text()).then(x=>{const d=JSON.parse(x);if(x===vecchi)return;vecchi=x;P=d;if(document.activeElement.matches('input,select')||G||D||scrub||tab==='add'||tab==='log'||(tab==='inv'&&[...document.querySelectorAll('#app input')].some(i=>i.value)))return;const da=GR&&{...GR,ys:GR.vis||GR.ys},c=!!document.querySelector('.chart svg');render();if(c)trasforma(da)}).catch(()=>{});
-const V='16';
+const aggiorna=()=>fetch('https://raw.githubusercontent.com/matteogiampaoletti246-hue/bilancio-app/main/prezzi.json',{cache:'no-store'}).then(r=>r.text()).then(x=>{const d=JSON.parse(x);if(x===vecchi)return;vecchi=x;P=d;unisci();ridisegna()}).catch(()=>{});
+function ridisegna(){if(document.activeElement.matches('input,select')||G||D||scrub||tab==='add'||tab==='log'||(tab==='inv'&&[...document.querySelectorAll('#app input')].some(i=>i.value)))return;const da=GR&&{...GR,ys:GR.vis||GR.ys},c=!!document.querySelector('.chart svg');render();if(c)trasforma(da)}
+// prezzi dal vivo: una richiesta al minuto, solo ad app aperta e a mercato aperto (7-23, lun-ven, ora tedesca)
+const SERV='https://bilancio-tan.vercel.app/api/prezzi';let vivi=null,ultimaV=-1e9;
+function unisci(){if(!vivi)return;for(const k in vivi){const p=vivi[k],o=P[k];if(!o||!p.length)continue;const u=p[p.length-1],g=iso(u[0]*1000),v=o.i&&o.i.length?o.i[o.i.length-1][0]:0;if(v>u[0])continue;o.i=(o.i||[]).filter(x=>iso(x[0]*1000)!==g).concat(p);o.g[g]=u[1]}}
+const aperto=()=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Berlin'})),h=d.getHours();return d.getDay()%6&&h>=7&&h<23};
+function dalVivo(){if(document.hidden||performance.now()-ultimaV<55000||(vivi&&!aperto()))return;ultimaV=performance.now();fetch(SERV).then(r=>r.ok?r.json():null).then(d=>{if(!d||JSON.stringify(d)===JSON.stringify(vivi))return;vivi=d;unisci();ridisegna()}).catch(()=>{})}
+dalVivo();setInterval(dalVivo,60000);document.addEventListener('visibilitychange',dalVivo);
+const V='17';
 // Aggiornamento automatico: controlla ogni 5 secondi mentre l'app è aperta e ricarica da sola, restando nella stessa schermata
 function versione(){if(location.protocol==='file:'||document.hidden)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const n=t.trim();if(!/^\d+$/.test(n)||n===V||location.search==='?v='+n||tab==='add'||G||D||scrub||document.activeElement.matches('input,select'))return;try{sessionStorage.setItem('posto',JSON.stringify([tab,sub,scrollY]))}catch(e){}location.replace('?v='+n)}).catch(()=>{})}
 try{const x=JSON.parse(sessionStorage.getItem('posto'));sessionStorage.removeItem('posto');if(x){[tab,sub]=x;render();scrollTo(0,x[2])}}catch(e){}
