@@ -1,0 +1,15 @@
+name: Prova
+on: {push: {branches: [prova-prezzi], paths: [t/prova.mjs]}}
+permissions: {contents: write}
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: node t/prova.mjs > t/esito.txt 2>&1 || true
+      - run: |
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          git add t; git commit -m esito; git push
