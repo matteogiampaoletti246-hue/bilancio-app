@@ -94,7 +94,7 @@ document.addEventListener('pointerup',e=>{if(!G)return;const g=G;G=null;const dx
 document.addEventListener('pointercancel',()=>{if(G&&G.f)slide(G.f,G.open);G=null});
 function sure(b){if(b.dataset.ok)return true;b.dataset.ok=1;b.textContent='Elimina?';return false}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S)return;
-if(b.dataset.del){remove(+b.dataset.del)}else if(b.dataset.s){sub=b.dataset.s;render()}else if(b.dataset.p){per=b.dataset.p;sel=null;render()}else if(b.dataset.t){fresh=null;tab=b.dataset.t;render();scrollTo(0,0)}
+if(b.dataset.del){remove(+b.dataset.del)}else if(b.dataset.s){sub=b.dataset.s;render()}else if(b.dataset.p){per=b.dataset.p;sel=null;render()}else if(b.dataset.t){fresh=null;if(sub==='ops')sub='checks';tab=b.dataset.t;render();scrollTo(0,0)}
 else if(b.dataset.da){if(sure(b)){S.accounts.splice(+b.dataset.da,1);save()}}
 else if(b.id==='na'){const n=$('nn').value.trim();if(n){S.accounts.push({n,v:0});save()}}
 else if(b.id==='buy'||b.id==='sell'){const q=num($('oq').value),v=num($('oe').value),k=$('os').value,d=$('od').value;if(!k||!d||!(q>0)||!(v>0)){say('Compila titolo, data, azioni e totale.');return}if(b.id==='sell'&&q>((port().h[k]||{}).q||0)+1e-9){say('Non hai abbastanza azioni registrate.');return}S.ops.push({s:k,date:d,q:b.id==='buy'?q:-q,eur:rd(v)});save()}
