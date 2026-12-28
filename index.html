@@ -12,7 +12,7 @@ main{max-width:460px;margin:auto;padding:16px 16px 90px}
 .big{font-size:38px;font-weight:600}.s{font-size:13px;opacity:.65}
 input,button,select{font:inherit;border:1px solid #d9d5c8;border-radius:10px;padding:9px 10px;background:#fff;color:inherit;min-width:0}
 input.v{width:120px;text-align:right}
-button.p{background:var(--g);color:#fff;border:0;width:100%;margin-top:10px}
+label.imp{display:block;text-align:center;border-radius:10px;padding:10px}button.p,label.p{background:var(--g);color:#fff;border:0;width:100%;margin-top:10px}
 button.x{border:0;color:var(--r);padding:4px 8px}
 nav{position:fixed;left:0;right:0;bottom:0;background:#fff;display:flex;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
 nav button{flex:auto;border:0;font-size:13px;padding:10px 3px;white-space:nowrap}nav button[aria-pressed=true]{background:var(--g);color:#fff}
@@ -68,7 +68,7 @@ const rows=sub==='checks'?S.checks.map((c,i)=>row(i,`<div>${esc(c.d)}<div class=
 h=`<div id="pane"><div class="seg"><button data-s="checks" aria-pressed="${sub==='checks'}">Controlli</button><button data-s="moves" aria-pressed="${sub==='moves'}">Movimenti</button></div>${rows.reverse().join('')||'<p class="s">Ancora niente qui.</p>'}</div>`}
 if(tab==='chart')h=chart();
 if(tab==='inv')h=titoli();
-if(tab==='home')h+=`<button class="p" id="exp">Esporta backup</button><label class="c r">Importa backup<input type="file" id="imp" accept=".json"></label>`;
+if(tab==='home')h+=`<button class="p" id="exp">Esporta backup</button><label class="p imp">Importa backup<input type="file" id="imp" accept=".json" hidden></label>`;
 $('app').innerHTML=h}
 const row=(i,x,more='')=>`<div class="sw${sub==='moves'&&fresh===i?' new':''}" data-i="${i}"><button class="del" data-del="${i}">Elimina</button><div class="c r">${x}</div></div>${more}`;
 function detail(c){const inv=c.inv??S.invested,ex=c.extra,bk=c.bk??(ex===undefined?undefined:rd(c.ipo-ex));
@@ -108,7 +108,7 @@ if(i.dataset.a)S.accounts[+i.dataset.a].v=rd(v);else if(i.id==='mk')S.market=rd(
 document.addEventListener('input',e=>{const i=e.target;if(i.id==='mv'||i.classList.contains('v'))i.value=i.value.replace(/[^\d.,]/g,'')});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(S&&tab==='home'&&!document.activeElement.matches('input'))render()},250));
 const EMPTY={invested:0,bankroll:0,base:0,accounts:[{n:'Soldi Liquidi',v:0}],moves:[],checks:[],ops:[]};
-document.addEventListener('change',async e=>{if(e.target.id!=='imp')return;try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.checks)||!Array.isArray(d.moves)||!Array.isArray(d.accounts))throw 0;S={ops:[],...d};save();say('Dati importati.')}catch(x){say('File non valido.')}});
+document.addEventListener('change',async e=>{if(e.target.id!=='imp')return;try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.checks)||!Array.isArray(d.moves)||!Array.isArray(d.accounts))throw 0;S={ops:[],...d};save();say('Dati importati correttamente ✓');scrollTo(0,0)}catch(x){say('File non valido.')}});
 try{S={ops:[],...(JSON.parse(localStorage.getItem('bilancio'))||EMPTY)}}catch(e){S=structuredClone(EMPTY)}
 say('');$('nav').hidden=false;render();
 fetch('https://raw.githubusercontent.com/matteogiampaoletti246-hue/bilancio-app/main/prezzi.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{P=d;if(!document.activeElement.matches('input'))render()}).catch(()=>{});
