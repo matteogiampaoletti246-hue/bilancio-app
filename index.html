@@ -43,6 +43,7 @@ nav svg,.tool svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-wi
 #pane{min-height:55vh}#pane:empty{min-height:0}
 #alto{position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 14px);z-index:25;pointer-events:none;background:linear-gradient(#121826 env(safe-area-inset-top,0px),rgba(18,24,38,0));opacity:0;transition:opacity .2s}#alto.on{opacity:1}
 .bar{height:8px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;border-radius:5px}
+.seg.mesi{margin-top:12px;overflow-x:auto}.seg.mesi button[aria-pressed=true]{border:1px solid rgba(255,255,255,.25)}.bil .big{font-size:38px}.barra{display:flex;gap:3px;height:9px;margin:12px 0 10px}.barra i{border-radius:9px;min-width:0}.giorno{margin:18px 6px 0}.giorno+.sw,.sw+.sw{margin-top:6px}
 </style></head><body>
 <main><div id="msg" class="c">Carico i tuoi dati…</div><div id="app"></div></main>
 <div id="alto"></div><nav id="nav" hidden><div class="dock"><i class="ind"></i><button data-t="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</button><button data-t="log"><svg viewBox="0 0 24 24"><path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01"/></svg>Storico</button><button data-t="chart"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 109 9h-9zM16 3.9A9 9 0 0120.1 8H16z"/></svg>Analisi</button><button data-t="inv"><svg viewBox="0 0 24 24"><path d="M4 4v16h16M7 15l4-5 3 3 5-6"/></svg>Titoli</button></div><button class="fab" data-t="add" aria-label="Nuovo movimento"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></nav>
@@ -64,7 +65,7 @@ if(o.q>0){p.q+=o.q;p.cost+=o.eur;if(nuovo)added+=o.eur}else{const q=Math.min(-o.
 const inv=rd(S.invested+added);let cost=0,val=0;for(const k in h){const l=(last(k)*(h[k].f||1))||h[k].p;cost+=h[k].cost;val+=l?h[k].q*l:h[k].cost}
 const mkt=(S.hold||S.ops.length)?rd(val+Math.max(0,inv-cost)+(S.robo?20:0)):(S.market??inv);return{h,inv,real:rd(real),mkt}}
 function last(k){const g=P[k]&&P[k].g;if(!g)return 0;const d=Object.keys(g).sort();return g[d[d.length-1]]}
-function calc(){const v=port();const reale=rd(S.accounts.reduce((a,c)=>a+c.v,v.inv));const extra=rd(S.moves.reduce((a,m)=>a+m.v,S.base));const ipo=rd(S.bankroll+extra+v.real);const gain=rd(v.mkt-v.inv);return{reale,extra,ipo,gain,inv:v.inv,tot:rd(reale+gain),scarto:rd(reale-ipo)}}
+function calc(){const v=port();const reale=rd(S.accounts.reduce((a,c)=>a+c.v,v.inv));const extra=rd(S.moves.reduce((a,m)=>m.h?a:a+m.v,S.base));const ipo=rd(S.bankroll+extra+v.real);const gain=rd(v.mkt-v.inv);return{reale,extra,ipo,gain,inv:v.inv,tot:rd(reale+gain),scarto:rd(reale-ipo)}}
 const day=k=>{const g=(P[k]||{}).g||{},d=Object.keys(g).sort();return d.length>1?(g[d[d.length-1]]/g[d[d.length-2]]-1)*100:0};
 function titoli(){sub='ops';const v=port();let h=`<h2>I miei titoli</h2>`;
 for(const k in v.h){const p=v.h[k],l=(last(k)*(p.f||1))||p.p;if(p.q<1e-9)continue;const val=l?p.q*l:p.cost;h+=`<div class="c"><div class="r"><b>${esc(k.split('.')[0])}<span class="tag s">x${(+p.q.toFixed(3)).toLocaleString('it-IT')}</span></b><b>${eur(val)}</b></div><div class="r s"><span>${esc((P[k]||{}).n||'')}</span><span style="white-space:nowrap;color:${col(day(k))}">${l?(day(k)<0?'↘ ':'↗ ')+Math.abs(day(k)).toFixed(2).replace('.',',')+'%':'prezzo mancante'}</span></div></div>`}
@@ -92,12 +93,26 @@ ${(()=>{const n=new Date(),m=S.moves.filter(x=>{const d=new Date(when(x.d));retu
 if(tab==='add')h=`<div class="r"><h2>Nuovo movimento</h2><button class="tool" id="chiudi" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="c"><input id="md" placeholder="Descrizione" style="width:100%"><div>${[...S.moves.reduce((m,x)=>m.set(x.t,(m.get(x.t)||0)+1),new Map())].sort((a,b)=>b[1]-a[1]).slice(0,4).map(([t])=>`<button class="chip" data-sug="${esc(t)}">${esc(t)}</button>`).join('')}</div><span class="eu" style="width:100%;margin-top:8px"><input id="mv" inputmode="decimal" autocomplete="off" style="flex:1">€</span><button class="p" id="out" style="background:var(--r)">− Uscita</button><button class="p" id="in">+ Entrata</button></div><p class="s">Il movimento aggiorna subito la liquidità. Gli spostamenti tra i tuoi conti non vanno segnati.</p>`;
 if(tab==='log'){
 const rows=sub==='checks'?S.checks.map((c,i)=>row(i,`<div>${esc(c.d)}<div class="s">reale ${eur(c.reale)} · atteso ${eur(c.ipo)}</div></div><b style="color:${col(c.scarto)}">${sg(c.scarto)}</b>`,det===i?detail(c):'')):S.moves.map((m,i)=>row(i,`<div>${esc(m.t)}<div class="s">${esc(m.d)}</div></div><b style="color:${col(m.v)};white-space:nowrap">${sg(m.v)}</b>`));
-h=`<div id="pane"><div class="seg"><button data-s="checks" aria-pressed="${sub==='checks'}">Controlli</button><button data-s="moves" aria-pressed="${sub==='moves'}">Movimenti</button></div>${rows.reverse().join('')||'<p class="s">Ancora niente qui.</p>'}</div>`}
+if(sub==='moves')h=mesi();else h=`<div id="pane"><div class="seg"><button data-s="checks" aria-pressed="${sub==='checks'}">Controlli</button><button data-s="moves" aria-pressed="${sub==='moves'}">Movimenti</button></div>${rows.reverse().join('')||'<p class="s">Ancora niente qui.</p>'}</div>`}
 if(tab==='chart')h=chart();
 if(tab==='inv')h=titoli();
 if(tab==='home'&&!S.hold&&!S.checks.length)h+=`<label class="p imp">Importa backup<input type="file" id="imp" accept=".json" hidden></label>`;
 if(tab==='inv'){const d=Object.values(P).flatMap(x=>Object.keys(x.g)).sort().pop();h+=`<p class="s">${d?'Ultimo prezzo di mercato: '+d.split('-').reverse().join('/'):'Prezzi non disponibili'}</p>`}
 $('app').innerHTML=h;const add=tab==='add';document.documentElement.classList.toggle('fermo',add);$('nav').hidden=add}
+let mese=null;
+const LUNGHI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+function mesi(){
+const tutti=S.moves.map((m,i)=>{const t=when(m.d),d=new Date(t);return{m,i,t,d,k:d.getFullYear()*12+d.getMonth()}}).sort((a,b)=>b.t-a.t||(a.m.ap||0)-(b.m.ap||0)||b.i-a.i);
+const chiavi=[...new Set(tutti.map(x=>x.k))].sort((a,b)=>a-b),k=chiavi.includes(mese)?mese:chiavi[chiavi.length-1];
+let h=`<div id="pane"><div class="seg"><button data-s="checks" aria-pressed="false">Controlli</button><button data-s="moves" aria-pressed="true">Movimenti</button></div>`;
+const file=S.checks.length&&!S.moves.some(m=>m.h)?`<label class="p imp">Aggiungi storico<input type="file" id="sto" accept=".json" hidden></label>`:'';
+if(!chiavi.length)return h+'<p class="s">Ancora niente qui.</p>'+file+'</div>';
+const q=tutti.filter(x=>x.k===k),somma=a=>rd(a.reduce((t,x)=>t+x.m.v,0)),en=somma(q.filter(x=>x.m.v>0)),us=-somma(q.filter(x=>x.m.v<0)),saldo=somma(q),tot=en+us||1,nome=LUNGHI[k%12];
+h+=`<div class="seg mesi">${chiavi.map(c=>`<button data-m="${c}" aria-pressed="${c===k}">${MS[c%12][0].toUpperCase()+MS[c%12].slice(1)}</button>`).join('')}</div>`;
+h+=`<div class="c bil"><div class="s">bilancio di ${nome}</div><div class="big" style="color:${col(saldo)}">${sg(saldo)}</div><div class="barra"><i style="flex:${us/tot};background:var(--r)"></i><i style="flex:${en/tot};background:var(--g)"></i></div><div class="r"><div><b style="color:var(--r)">${sg(-us)}</b><div class="s">uscite</div></div><div style="text-align:right"><b style="color:var(--g)">${sg(en)}</b><div class="s">entrate</div></div></div></div>`+file;
+const gruppi=new Map();q.forEach(x=>{const g=(x.m.ap?'~':'')+x.t;(gruppi.get(g)||gruppi.set(g,[]).get(g)).push(x)});
+for(const v of gruppi.values()){const{d,m}=v[0];h+=`<div class="r giorno"><b>${m.ap?'Dal '+d.getDate()+' '+nome+' <span class="s">data indicativa</span>':d.getDate()+' '+nome}</b><span class="s">${sg(somma(v))}</span></div>`+v.map(({m,i})=>row(i,`<div>${esc(m.t)}</div><b style="color:${col(m.v)};white-space:nowrap">${sg(m.v)}</b>`)).join('')}
+return h+'</div>'}
 const row=(i,x,more='')=>`<div class="sw${sub==='moves'&&fresh===i?' new':''}" data-i="${i}"><button class="del" data-del="${i}">Elimina</button><div class="c r">${x}</div></div>${more}`;
 function detail(c){const inv=c.inv??S.invested,ex=c.extra,bk=c.bk??(ex===undefined?undefined:rd(c.ipo-ex));
 const l=(a,b,color)=>`<div class="r"><span>${a}</span><b${color?` style="color:${color}"`:''}>${b}</b></div>`;
@@ -170,19 +185,20 @@ else if(b.dataset.da){if(sure(b)){S.accounts.splice(+b.dataset.da,1);save()}}
 else if(b.id==='na'){const n=$('nn').value.trim();if(n){S.accounts.push({n,v:0});save()}}
 else if(b.id==='buy'||b.id==='sell'){const q=num($('oq').value),v=num($('oe').value),k=$('os').value,d=$('od').value;if(!k||!d||!(q>0)||!(v>0)){say('Compila titolo, data, azioni e totale.');return}if(b.id==='sell'&&q>((port().h[k]||{}).q||0)+1e-9){say('Non hai abbastanza azioni registrate.');return}S.ops.push({s:k,date:d,q:b.id==='buy'?q:-q,eur:rd(v)});save()}
 else if(b.id==='chk'){const k=calc();slega();S.checks.push({d:today(),reale:k.reale,ipo:k.ipo,scarto:k.scarto,extra:k.extra,inv:k.inv,bk:S.bankroll,tot:k.tot});T={};tab='log';sub='checks';save()}
-else if(b.id==='in'||b.id==='out'){const v=Math.abs(num($('mv').value));if(!v){say('Scrivi un importo valido.');return}const mv=rd(b.id==='in'?v:-v),c=S.accounts[0];if(c){c.v=rd(c.v+mv);delete T['a:'+c.n]}S.moves.push({d:today(),t:$('md').value.trim()||'Senza nome',v:mv,a:!!c});document.activeElement.blur();tab='log';sub='moves';fresh=S.moves.length-1;say('');save();scrollTo(0,0)}});
+else if(b.dataset.m){mese=+b.dataset.m;det=null;fresh=null;render()}else if(b.id==='in'||b.id==='out'){const v=Math.abs(num($('mv').value));if(!v){say('Scrivi un importo valido.');return}const mv=rd(b.id==='in'?v:-v),c=S.accounts[0];if(c){c.v=rd(c.v+mv);delete T['a:'+c.n]}S.moves.push({d:today(),t:$('md').value.trim()||'Senza nome',v:mv,a:!!c});document.activeElement.blur();tab='log';sub='moves';mese=null;fresh=S.moves.length-1;say('');save();scrollTo(0,0)}});
 document.addEventListener('change',e=>{const i=e.target;if(!i.classList.contains('v'))return;const key=i.dataset.a?'a:'+S.accounts[+i.dataset.a].n:i.id;if(!i.value.trim()){delete T[key];return}const v=num(i.value);if(!isFinite(v)){say('Importo non valido.');return}
 T[key]=i.value;
 if(i.dataset.a){slega();}if(i.dataset.a)S.accounts[+i.dataset.a].v=rd(v);else if(i.id==='mk')S.market=rd(v);else S.bankroll=rd(v);setTimeout(save,150)});
 document.addEventListener('input',e=>{const i=e.target;if(i.id==='mv'||i.classList.contains('v'))i.value=i.value.replace(/[^\d.,]/g,'')});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(S&&tab==='home'&&!document.activeElement.matches('input'))render()},250));
 const EMPTY={invested:0,bankroll:0,base:0,accounts:[{n:'Liquidità',v:0}],moves:[],checks:[],ops:[]};
+document.addEventListener('change',async e=>{if(e.target.id!=='sto')return;try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.storico)||!d.storico.every(m=>m.h&&m.d&&m.t&&isFinite(m.v)))throw 0;if(S.moves.some(m=>m.h))return;const liberi=[...(d.date||[])];S.moves.forEach(m=>{const j=liberi.findIndex(x=>x.t===m.t&&x.v===m.v);if(j>=0){m.d=liberi[j].d;liberi.splice(j,1)}});S.moves=[...d.storico,...S.moves];mese=null;fresh=null;save();say('Storico aggiunto ✓');scrollTo(0,0)}catch(x){say('File non valido.')}});
 document.addEventListener('change',async e=>{if(e.target.id!=='imp')return;try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.checks)||!Array.isArray(d.moves)||!Array.isArray(d.accounts))throw 0;S={ops:[],...d};S.accounts.forEach(a=>{if(a.n==='Soldi Liquidi')a.n='Liquidità'});save();say('Dati importati correttamente ✓');scrollTo(0,0)}catch(x){say('File non valido.')}});
 try{S={ops:[],...(JSON.parse(localStorage.getItem('bilancio'))||EMPTY)}}catch(e){S=structuredClone(EMPTY)}
 S.accounts.forEach(a=>{if(a.n==='Soldi Liquidi')a.n='Liquidità'});
 say('');$('nav').hidden=false;render();
 const aggiorna=()=>fetch('https://raw.githubusercontent.com/matteogiampaoletti246-hue/bilancio-app/main/prezzi.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{P=d;if(!document.activeElement.matches('input'))render()}).catch(()=>{});
-const V='5';
+const V='6';
 // Aggiornamento automatico: controlla ogni 5 secondi mentre l'app è aperta e ricarica da sola, restando nella stessa schermata
 function versione(){if(location.protocol==='file:'||document.hidden)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const n=t.trim();if(!/^\d+$/.test(n)||n===V||location.search==='?v='+n||tab==='add'||G||scrub||document.activeElement.matches('input,select'))return;try{sessionStorage.setItem('posto',JSON.stringify([tab,sub,scrollY]))}catch(e){}location.replace('?v='+n)}).catch(()=>{})}
 try{const x=JSON.parse(sessionStorage.getItem('posto'));sessionStorage.removeItem('posto');if(x){[tab,sub]=x;render();scrollTo(0,x[2])}}catch(e){}
