@@ -76,6 +76,7 @@ function save(){try{localStorage.setItem('bilancio',JSON.stringify(S));say('')}c
 const field=(id,label,v)=>`<div class="r c"><label for="${id}">${label}</label><span class="eu"><input class="v" id="${id}" inputmode="decimal" autocomplete="off" value="${esc(T.bk||'')}">€</span></div>`;
 function render(){
 if(scrub)return;
+if(tab==='chart'&&range==='c'){range='1m';eraC=true}else if(tab==='home'&&eraC){range='c';eraC=false}
 const k=calc(),last=S.checks[S.checks.length-1];let h='';
 document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));
 const ni=['home','log','chart','inv'].indexOf(tab),ind=document.querySelector('.ind');ind.style.opacity=ni<0?0:1;if(ni>=0)ind.style.transform=`translateX(${ni*100}%)`;
@@ -168,8 +169,8 @@ function graficoInv(){const p=invHome();let body='<p class="s" style="padding:30
 if(p.length>1){const q=p.map(x=>({...x,v:x.g}));body=draw(q,'#ffbd66',160);r=resa(p,p[p.length-1]);CUR={p:q,ora:range==='1g',inv:true,fisso:port().mkt-etfVal()}}
 return `<div class="s" id="lab">Investimenti</div><div class="r" style="align-items:flex-end"><div class="big" id="val">${money(port().mkt)}</div>${boxResa(r)}</div><div class="chart">${body}</div><div class="s" style="text-align:center">Profitto dei tuoi ETF · ${PERIODO[range]}</div>${periodi()}`}
 const etfVal=()=>Object.keys(port().h).filter(x=>P[x]).reduce((a,x)=>{const f=((S.hold||[]).find(y=>y.s===x)||{}).f||1;return a+lotti(x).reduce((s,l)=>s+l.q*last(x)*f,0)},0);
-const periodi=()=>`<div class="seg">${[['1g','1G'],['1s','1S'],['c','Controllo'],['1m','1M'],['6m','6M'],['all','Tutto']].map(([v,n])=>`<button data-r="${v}" aria-pressed="${range===v}">${n}</button>`).join('')}</div>`;
-let range='all',selA=null,selS=null,CUR=null,scrub=false;try{range=localStorage.getItem('periodo')||'all'}catch(e){}
+const periodi=()=>`<div class="seg">${[['1g','1G'],['1s','1S'],['c','Controllo'],['1m','1M'],['6m','6M'],['all','Tutto']].filter(x=>tab==='home'||x[0]!=='c').map(([v,n])=>`<button data-r="${v}" aria-pressed="${range===v}">${n}</button>`).join('')}</div>`;
+let eraC=false,range='all',selA=null,selS=null,CUR=null,scrub=false;try{range=localStorage.getItem('periodo')||'all'}catch(e){}
 const giorno=t=>new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'});
 const iso=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const before=(arr,t)=>{let v=arr.length?arr[0][1]:0;for(const x of arr){if(x[0]>t)break;v=x[1]}return v};
@@ -216,17 +217,27 @@ function point(e){if(!scrub||!CUR)return;const svg=document.querySelector('.char
 document.addEventListener('pointerdown',e=>{const c=e.target.closest('.chart');if(!c||!CUR)return;scrub=true;point(e)});
 document.addEventListener('pointermove',point);
 const fine=()=>{if(scrub){scrub=false;render()}};document.addEventListener('pointerup',fine);document.addEventListener('pointercancel',fine);
-const slega=()=>S.moves.forEach(m=>delete m.a);
-function remove(i){det=null;fresh=null;const m=sub==='moves'&&S.moves[i];if(m&&m.a&&S.accounts[0])S.accounts[0].v=rd(S.accounts[0].v-m.v);S[sub].splice(i,1);save()}
+const slega=id=>S.moves.forEach(m=>{if(m.a){delete m.a;m.p=id}});
+// Eliminando un controllo saldi e bankroll tornano a com'erano prima; i movimenti segnati dopo restano validi
+const foto=()=>({acc:S.accounts.map(a=>({n:a.n,v:a.v})),bk:S.bankroll,mk:S.market});
+function ripristina(u){if(!u||u.extra===undefined||S.accounts.length!==1)return;S.accounts[0].v=rd(u.reale-(u.inv??S.invested)+calc().extra-u.extra);if(u.bk!==undefined)S.bankroll=u.bk;S.moves.forEach(m=>{if(!m.h&&!m.p&&when(m.d)>when(u.d))m.a=true})}
+function annulla(c,i){const n=S.checks[i],pre=c.pre,post=c.post;
+if(n){if(pre&&post&&n.pre){n.pre.acc.forEach(a=>{const x=pre.acc.find(y=>y.n===a.n),y=post.acc.find(y=>y.n===a.n);if(x&&y)a.v=rd(a.v-y.v+x.v)});n.pre.bk=pre.bk;n.pre.mk=pre.mk}S.moves.forEach(m=>{if(c.id&&m.p===c.id)m.p=n.id});return}
+if(!pre||!post){ripristina(S.checks[i-1]);return}
+S.accounts.forEach(a=>{const x=pre.acc.find(y=>y.n===a.n),y=post.acc.find(y=>y.n===a.n);if(x&&y)a.v=rd(a.v-y.v+x.v)});S.bankroll=pre.bk;if(pre.mk===undefined)delete S.market;else S.market=pre.mk;
+S.moves.forEach(m=>{if(m.p===c.id){delete m.p;m.a=true}})}
+function remove(x,lista){const i=S[lista].indexOf(x);if(i<0)return;det=null;fresh=null;S[lista].splice(i,1);
+if(lista==='moves'){if(x.a&&S.accounts[0])S.accounts[0].v=rd(S.accounts[0].v-x.v);else if(x.p){const c=S.checks.find(c=>c.id===x.p);if(c&&c.pre&&c.pre.acc[0])c.pre.acc[0].v=rd(c.pre.acc[0].v-x.v)}}
+if(lista==='checks')annulla(x,i);T={};save()}
 let G=null,prima='home';
 const alto=()=>$('alto').classList.toggle('on',scrollY>4);addEventListener('scroll',alto,{passive:true});
 document.addEventListener('touchmove',e=>{if(tab==='add')e.preventDefault()},{passive:false});
 const slide=(el,x)=>{x=Math.round(x);const w=el.parentNode,d=w.querySelector('.del');el.style.transition=d.style.transition=G?'none':'';el.style.transform=x?`translateX(${x}px)`:'';d.style.width=x<-120?(28-x)+'px':'';w.classList.toggle('open',!!x);w.classList.toggle('full',-x>w.offsetWidth*.6)};
-function via(w,i){if(w.dataset.via)return;w.dataset.via=1;const f=w.querySelector('.c'),d=w.querySelector('.del');G=null;f.style.transition='transform .2s ease-out';d.style.transition='width .2s ease-out';w.classList.add('open','full');f.style.transform='translateX(-110%)';d.style.width='100%';
-setTimeout(()=>{w.animate([{height:w.offsetHeight+'px',marginTop:getComputedStyle(w).marginTop},{height:'0px',marginTop:'0px',opacity:0}],{duration:180,easing:'ease-in-out',fill:'forwards'});setTimeout(()=>remove(i),185)},190)}
+function via(w,i){if(w.dataset.via)return;w.dataset.via=1;const lista=sub,x=S[lista][i];const f=w.querySelector('.c'),d=w.querySelector('.del');G=null;f.style.transition='transform .2s ease-out';d.style.transition='width .2s ease-out';w.classList.add('open','full');f.style.transform='translateX(-110%)';d.style.width='100%';
+setTimeout(()=>{w.animate([{height:w.offsetHeight+'px',marginTop:getComputedStyle(w).marginTop},{height:'0px',marginTop:'0px',opacity:0}],{duration:180,easing:'ease-in-out',fill:'forwards'});setTimeout(()=>remove(x,lista),185)},190)}
 document.addEventListener('pointerdown',e=>{if((tab!=='log'&&tab!=='inv')||!e.target.closest('#pane'))return;const w=e.target.closest('.sw'),f=w&&w.querySelector('.c');G={x:e.clientX,y:e.clientY,w,f,open:f&&f.style.transform?-120:0,dx:0};if(!e.target.closest('.del'))document.querySelectorAll('.sw .c').forEach(o=>{if(o!==f)slide(o,0)})});
 document.addEventListener('pointermove',e=>{if(!G)return;G.dx=e.clientX-G.x;if(G.f&&Math.abs(G.dx)>Math.abs(e.clientY-G.y)&&Math.abs(G.dx)>8)slide(G.f,Math.min(0,G.open+G.dx))});
-document.addEventListener('pointerup',e=>{if(!G)return;const g=G;G=null;const dx=e.clientX-g.x;if(g.w){if(Math.abs(dx)<8){if(g.open)slide(g.f,0);else if(sub==='checks'&&!e.target.closest('.del')&&Math.abs(e.clientY-g.y)<8){apri(g.w)}return}const x=g.open+dx;if(x<-g.w.offsetWidth*.6)via(g.w,+g.w.dataset.i);else slide(g.f,x<-60?-120:0)}else if(tab==='log'&&Math.abs(dx)>60){sub=dx<0?'moves':'checks';render()}});
+document.addEventListener('pointerup',e=>{if(!G)return;const g=G;G=null;const dx=e.clientX-g.x;if(g.w){if(Math.abs(dx)<8){if(g.open&&e.target.closest('.del')){via(g.w,+g.w.dataset.i);return}if(g.open)slide(g.f,0);else if(sub==='checks'&&!e.target.closest('.del')&&Math.abs(e.clientY-g.y)<8){apri(g.w)}return}const x=g.open+dx;if(x<-g.w.offsetWidth*.6)via(g.w,+g.w.dataset.i);else slide(g.f,x<-60?-120:0)}else if(tab==='log'&&Math.abs(dx)>60){sub=dx<0?'moves':'checks';render()}});
 document.addEventListener('pointercancel',()=>{if(G&&G.f)slide(G.f,G.open);G=null});
 const molla={duration:260,easing:'cubic-bezier(.25,.8,.3,1)'};
 function chiudi(el){el.classList.remove('det');el.style.overflow='hidden';el.animate([{height:el.offsetHeight+'px',opacity:1},{height:'0px',opacity:0,marginTop:'0px',paddingTop:'0px',paddingBottom:'0px',borderWidth:'0px'}],{...molla,fill:'forwards'}).onfinish=()=>el.remove()}
@@ -234,11 +245,11 @@ function apri(w){const i=+w.dataset.i,gia=det===i;document.querySelectorAll('.de
 function sure(b){if(b.dataset.ok)return true;b.dataset.ok=1;b.textContent='Elimina?';return false}
 document.addEventListener('click',e=>{const t=e.target.closest('.tile[data-t]');if(t){if(t.dataset.s2)sub=t.dataset.s2;tab=t.dataset.t;render();scrollTo(0,0);return}if(tab==='chart'){const a=e.target.closest('[data-fa]'),c=e.target.closest('[data-sc]');if(a){selA=selA===+a.dataset.fa?null:+a.dataset.fa;evidenzia();return}if(c){selS=selS===+c.dataset.sc?null:+c.dataset.sc;evidenzia();return}if(!e.target.closest('button')&&(selA!==null||selS!==null)){selA=selS=null;evidenzia();return}}
 const b=e.target.closest('button');if(!b||!S)return;
-if(b.id==='chiudi'){document.activeElement.blur();tab=prima;render();scrollTo(0,0)}else if(b.id==='agg'){b.classList.add('spin');Promise.all([aggiorna(),new Promise(r=>setTimeout(r,700))]).then(()=>{b.classList.remove('spin');render()})}else if(b.dataset.sug!==undefined){$('md').value=b.dataset.sug;$('mv').focus()}else if(b.dataset.del){via(b.parentNode,+b.dataset.del)}else if(b.dataset.s){sub=b.dataset.s;render()}else if(b.dataset.r){range=b.dataset.r;try{localStorage.setItem('periodo',range)}catch(e){}render()}else if(b.dataset.t){fresh=null;if(sub==='ops')sub='checks';if(b.dataset.t==='add')prima=tab;tab=b.dataset.t;render();scrollTo(0,0)}
+if(b.id==='chiudi'){document.activeElement.blur();tab=prima;render();scrollTo(0,0)}else if(b.id==='agg'){b.classList.add('spin');Promise.all([aggiorna(),new Promise(r=>setTimeout(r,700))]).then(()=>{b.classList.remove('spin');render()})}else if(b.dataset.sug!==undefined){$('md').value=b.dataset.sug;$('mv').focus()}else if(b.dataset.del){via(b.parentNode,+b.dataset.del)}else if(b.dataset.s){sub=b.dataset.s;render()}else if(b.dataset.r){eraC=false;range=b.dataset.r;try{localStorage.setItem('periodo',range)}catch(e){}render()}else if(b.dataset.t){fresh=null;if(sub==='ops')sub='checks';if(b.dataset.t==='add')prima=tab;tab=b.dataset.t;render();scrollTo(0,0)}
 else if(b.dataset.da){if(sure(b)){S.accounts.splice(+b.dataset.da,1);save()}}
 else if(b.id==='na'){const n=$('nn').value.trim();if(n){S.accounts.push({n,v:0});save()}}
 else if(b.id==='buy'||b.id==='sell'){const q=num($('oq').value),v=num($('oe').value),k=$('os').value,d=$('od').value;if(!k||!d||!(q>0)||!(v>0)){say('Compila titolo, data, azioni e totale.');return}if(b.id==='sell'&&q>((port().h[k]||{}).q||0)+1e-9){say('Non hai abbastanza azioni registrate.');return}S.ops.push({s:k,date:d,q:b.id==='buy'?q:-q,eur:rd(v)});save()}
-else if(b.id==='chk'){const campi=[...document.querySelectorAll('#app input.v')],val=campi.map(i=>i.value.trim()?num(i.value):NaN);if(val.some(v=>!isFinite(v))){say('Compila tutti i campi prima di salvare.');scrollTo(0,0);return}campi.forEach((i,n)=>{const v=rd(val[n]);if(i.dataset.a)S.accounts[+i.dataset.a].v=v;else if(i.id==='mk')S.market=v;else S.bankroll=v});slega();const k=calc();S.checks.push({d:today(),reale:k.reale,ipo:k.ipo,scarto:k.scarto,extra:k.extra,inv:k.inv,bk:S.bankroll,tot:k.tot});T={};tab='log';sub='checks';save()}
+else if(b.id==='chk'){const campi=[...document.querySelectorAll('#app input.v')],val=campi.map(i=>i.value.trim()?num(i.value):NaN);if(val.some(v=>!isFinite(v))){say('Compila tutti i campi prima di salvare.');scrollTo(0,0);return}const pre=foto(),id=Date.now();campi.forEach((i,n)=>{const v=rd(val[n]);if(i.dataset.a)S.accounts[+i.dataset.a].v=v;else if(i.id==='mk')S.market=v;else S.bankroll=v});slega(id);const k=calc();S.checks.push({id,pre,post:foto(),d:today(),reale:k.reale,ipo:k.ipo,scarto:k.scarto,extra:k.extra,inv:k.inv,bk:S.bankroll,tot:k.tot});T={};tab='log';sub='checks';save()}
 else if(b.dataset.m){mese=+b.dataset.m;det=null;fresh=null;render()}else if(b.id==='in'||b.id==='out'){const v=Math.abs(num($('mv').value));if(!v){say('Scrivi un importo valido.');return}const mv=rd(b.id==='in'?v:-v),c=S.accounts[0];if(c){c.v=rd(c.v+mv);delete T['a:'+c.n]}S.moves.push({d:today(),t:$('md').value.trim()||'Senza nome',v:mv,a:!!c});document.activeElement.blur();tab='log';sub='moves';mese=null;fresh=S.moves.length-1;say('');save();scrollTo(0,0)}});
 document.addEventListener('change',e=>{const i=e.target;if(!i.classList.contains('v'))return;const key=i.dataset.a?'a:'+S.accounts[+i.dataset.a].n:i.id;if(!i.value.trim()){delete T[key];return}const v=num(i.value);if(!isFinite(v)){say('Importo non valido.');return}
 T[key]=i.value;say('')});
@@ -251,8 +262,9 @@ try{S={ops:[],...(JSON.parse(localStorage.getItem('bilancio'))||EMPTY)}}catch(e)
 S.accounts.forEach(a=>{if(a.n==='Soldi Liquidi')a.n='Liquidità'});
 say('');$('nav').hidden=false;render();
 try{const u=S.checks[S.checks.length-1],c=S.accounts[0];if(!localStorage.getItem('fix600')&&c&&u){if(c.v===600){c.v=rd(u.reale-(u.inv??S.invested));localStorage.setItem('bilancio',JSON.stringify(S))}localStorage.setItem('fix600','1')}}catch(e){}
+try{if(!localStorage.getItem('fix11')){localStorage.setItem('bilancio_prima11',JSON.stringify(S));ripristina(S.checks[S.checks.length-1]);localStorage.setItem('bilancio',JSON.stringify(S));localStorage.setItem('fix11','1');render()}}catch(e){}
 const aggiorna=()=>fetch('https://raw.githubusercontent.com/matteogiampaoletti246-hue/bilancio-app/main/prezzi.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{P=d;if(!document.activeElement.matches('input'))render()}).catch(()=>{});
-const V='10';
+const V='11';
 // Aggiornamento automatico: controlla ogni 5 secondi mentre l'app è aperta e ricarica da sola, restando nella stessa schermata
 function versione(){if(location.protocol==='file:'||document.hidden)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const n=t.trim();if(!/^\d+$/.test(n)||n===V||location.search==='?v='+n||tab==='add'||G||scrub||document.activeElement.matches('input,select'))return;try{sessionStorage.setItem('posto',JSON.stringify([tab,sub,scrollY]))}catch(e){}location.replace('?v='+n)}).catch(()=>{})}
 try{const x=JSON.parse(sessionStorage.getItem('posto'));sessionStorage.removeItem('posto');if(x){[tab,sub]=x;render();scrollTo(0,x[2])}}catch(e){}
