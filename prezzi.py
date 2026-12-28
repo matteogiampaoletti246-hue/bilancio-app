@@ -21,7 +21,14 @@ for s in syms:
                 rate=fx[cur].get(d,rate)
                 if rate:conv[d]=g[d]/div/rate
             g=conv
-        out[s]={'n':m.get('shortName',s),'g':{d:round(v/(div if cur=='EUR' else 1),4) for d,v in g.items()}}
+        try:
+            u=f'https://query1.finance.yahoo.com/v8/finance/chart/{s}?range=5d&interval=30m'
+            r=json.load(urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=30))['chart']['result'][0]
+            k=1 if cur=='EUR' else 1/(div*rate)
+            intra=[[t,round(v*k,4)] for t,v in zip(r['timestamp'],r['indicators']['quote'][0]['close']) if v]
+        except Exception as e:
+            print(s,'intraday',e);intra=[]
+        out[s]={'i':intra,'n':m.get('shortName',s),'g':{d:round(v/(div if cur=='EUR' else 1),4) for d,v in g.items()}}
     except Exception as e:
         print(s,e);errors+=1
 json.dump(out,open('prezzi.json','w'),separators=(',',':'))
