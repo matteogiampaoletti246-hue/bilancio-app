@@ -302,7 +302,7 @@ function chart(){const k=calc(),v=port(),e=etfOra(k);
  h+=`<div class="tile"><div class="s">${I_REND}Rendimento totale</div><b style="color:${col(e.g)}">${e.pc.toFixed(2).replace('.',',')}%</b><span class="s">${sg(e.g)}</span></div>`;
  const etf=Object.keys(v.h).filter(x=>P[x]&&v.h[x].q>0).map(x=>{const p=andamento([x]),r=p.length>1?resa(p,p[p.length-1]):{d:0,pc:0};return `<div class="r" style="padding:6px 0"><span>${esc(x.split('.')[0])}<div class="s">${eur(rd(v.h[x].q*last(x)*(v.h[x].f||1)))}</div></span><span style="text-align:right;color:${col(r.d)}"><b>${perc(r.pc)}</b><div style="font-size:13px">${sg(r.d)}</div></span></div>`}).join('');
  if(etf)h+=`<div class="c"><b>Profitto degli ETF · ${PERIODO[range]}</b>${etf}</div>`;
- const parts=[['Liquidità',rd(k.reale-k.inv),'#8fb8ff'],...Object.keys(v.h).filter(x=>v.h[x].q>0).map((x,i)=>[x.split('.')[0],rd(v.h[x].q*(last(x)*(v.h[x].f||1)||v.h[x].p||0)),['#ffbd66','#5fe0b0','#c9a2ff','#ff9db0'][i%4]])];
+ const parts=[['Liquidità',rd(k.reale-k.inv),'#8fb8ff'],...Object.keys(v.h).filter(x=>v.h[x].q>0).map((x,i)=>[conTicker(x.split('.')[0]),rd(v.h[x].q*(last(x)*(v.h[x].f||1)||v.h[x].p||0)),['#ffbd66','#5fe0b0','#c9a2ff','#ff9db0'][i%4]])];
  if(S.robo)parts.push(['Robo advisor',20,'#7fd8e8']);
  const tot=parts.reduce((a,x)=>a+x[1],0)||1;
  let off=0;const C=2*Math.PI*80;
@@ -313,11 +313,12 @@ function chart(){const k=calc(),v=port(),e=etfOra(k);
  const mesi={};S.moves.forEach(x=>{const d=new Date(when(x.d)),key=d.getFullYear()*12+d.getMonth(),o=mesi[key]||(mesi[key]={n:MS[d.getMonth()]+' '+d.getFullYear(),in:0,out:0});if(x.v>0)o.in+=x.v;else o.out-=x.v});
  const ks=Object.keys(mesi).sort((a,b)=>b-a).slice(0,6);if(ks.length){const m=Math.max(...ks.map(x=>Math.max(mesi[x].in,mesi[x].out)))||1;h+=`<div class="c"><b>Riepilogo spese</b>${ks.map((x,j)=>{const o=mesi[x],n=rd(o.in-o.out);return `<div style="padding:12px 0;${j?'border-top:1px solid rgba(255,255,255,.1)':''}"><div class="r"><b>${o.n}</b><b style="color:${col(n)}">${sg(n)}</b></div><div class="barra" style="margin:8px 0 6px"><i style="flex:${o.in};background:var(--g)"></i><i style="flex:${o.out};background:var(--r)"></i></div><div class="r s"><span style="color:var(--g)">+ ${eur(rd(o.in))}</span><span style="color:var(--r)">− ${eur(rd(o.out))}</span></div></div>`}).join('')}</div>`}
  return h}
+const NOMI={EUNL:'World',IS3N:'Emerging Markets',IS3S:'World Value'},conTicker=x=>NOMI[x]?`${NOMI[x]} (${x})`:x;
 let FETTE=null;
 function evidenzia(){if(!$('c1'))return;
  if(!FETTE.parts[selA])selA=null;
  document.querySelectorAll('[data-fa]').forEach(e=>e.style.opacity=selA===null||+e.dataset.fa===selA?1:.2);
- const f=selA===null?null:FETTE.parts[selA];$('c1').textContent=eur(f?f[1]:rd(FETTE.tot));$('c2').textContent=f?f[0]+' · '+(f[1]/FETTE.tot*100).toFixed(1).replace('.',',')+'%':'in totale';
+ const f=selA===null?null:FETTE.parts[selA];$('c1').textContent=eur(f?f[1]:rd(FETTE.tot));$('c2').textContent=f?f[0].replace(/ \(.*/,'')+' · '+(f[1]/FETTE.tot*100).toFixed(1).replace('.',',')+'%':'in totale';
  const sc=S.checks.slice(-14),c=sc[selS];if(!c)selS=null;
  document.querySelectorAll('[data-sc]').forEach(e=>e.style.opacity=selS===null||+e.dataset.sc===selS?1:.2);
  if(!$('sci'))return;if(!c){$('sci').innerHTML='<p class="s" style="text-align:center;margin:10px 0 0">Tocca una barra per i dettagli</p>';return}
@@ -414,7 +415,7 @@ function unisci(){if(!vivi)return;for(const k in vivi){const p=vivi[k],o=P[k];if
 const aperto=()=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Berlin'})),h=d.getHours();return d.getDay()%6&&h>=7&&h<23};
 function dalVivo(){if(document.hidden||performance.now()-ultimaV<55000||(vivi&&!aperto()))return;ultimaV=performance.now();fetch(SERV).then(r=>r.ok?r.json():null).then(d=>{if(!d||JSON.stringify(d)===JSON.stringify(vivi))return;vivi=d;unisci();ridisegna()}).catch(()=>{})}
 dalVivo();setInterval(dalVivo,60000);document.addEventListener('visibilitychange',dalVivo);
-const V='25';
+const V='26';
 // Aggiornamento automatico: controlla ogni 5 secondi mentre l'app è aperta e ricarica da sola, restando nella stessa schermata
 function versione(){if(location.protocol==='file:'||document.hidden)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const n=t.trim();if(!/^\d+$/.test(n)||n===V||location.search==='?v='+n||tab==='add'||G||D||scrub||document.activeElement.matches('input,select'))return;try{sessionStorage.setItem('posto',JSON.stringify([tab,sub,scrollY]))}catch(e){}location.replace('?v='+n)}).catch(()=>{})}
 try{const x=JSON.parse(sessionStorage.getItem('posto'));sessionStorage.removeItem('posto');if(x){[tab,sub]=x;render();scrollTo(0,x[2])}}catch(e){}
