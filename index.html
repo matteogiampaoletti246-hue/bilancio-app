@@ -42,7 +42,7 @@ nav svg,.tool svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-wi
 .sw .del{transition:width .25s ease-out;position:absolute;top:0;bottom:0;right:0;width:148px;padding:0 0 0 28px;white-space:nowrap;background:#c93844;color:#fff;border:0;border-radius:0 24px 24px 0;font-size:19px;font-weight:700;visibility:hidden}.sw.open .del{visibility:visible}.sw.full .del{text-align:left;padding-left:52px}.det{overflow:hidden}
 #pane{min-height:55vh}#pane:empty{min-height:0}
 #alto{position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 14px);z-index:25;pointer-events:none;background:linear-gradient(#121826 env(safe-area-inset-top,0px),rgba(18,24,38,0));opacity:0;transition:opacity .2s}#alto.on{opacity:1}
-.bar{height:8px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;border-radius:5px}
+[data-fa],[data-sc]{cursor:pointer;transition:opacity .25s}#app{cursor:default}.bar{height:8px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;border-radius:5px}
 .seg.mesi{margin-top:12px;overflow-x:auto}.seg.mesi button[aria-pressed=true]{border:1px solid rgba(255,255,255,.25)}.bil .big{font-size:38px}.barra{display:flex;gap:3px;height:9px;margin:12px 0 10px}.barra i{border-radius:9px;min-width:0}.giorno{margin:18px 6px 0}.giorno+.sw,.sw+.sw{margin-top:6px}
 </style></head><body>
 <main><div id="msg" class="c">Carico i tuoi dati…</div><div id="app"></div></main>
@@ -52,7 +52,7 @@ const ICON='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEB
 let P={},fresh=null,T={},det=null,sub='checks',S=null,ref=null,tab='home',live=false;
 const $=id=>document.getElementById(id);
 const rd=x=>Math.round(x*100)/100;
-const eur=x=>new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'}).format(x);
+const eur=x=>new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'}).format(x||0);
 const sg=x=>(x>0?'+':'')+eur(x);
 const col=x=>x<0?'var(--r)':'var(--g)';
 const num=s=>{s=s.trim().replace(/[€\s]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return s===''?NaN:Number(s)};
@@ -68,7 +68,7 @@ function last(k){const g=P[k]&&P[k].g;if(!g)return 0;const d=Object.keys(g).sort
 function calc(){const v=port();const reale=rd(S.accounts.reduce((a,c)=>a+c.v,v.inv));const extra=rd(S.moves.reduce((a,m)=>m.h?a:a+m.v,S.base));const ipo=rd(S.bankroll+extra+v.real);const gain=rd(v.mkt-v.inv);return{reale,extra,ipo,gain,inv:v.inv,tot:rd(reale+gain),scarto:rd(reale-ipo)}}
 const day=k=>{const g=(P[k]||{}).g||{},d=Object.keys(g).sort();return d.length>1?(g[d[d.length-1]]/g[d[d.length-2]]-1)*100:0};
 function titoli(){sub='ops';const v=port();let h=`<h2>I miei titoli</h2>`;
-for(const k in v.h){const p=v.h[k],l=(last(k)*(p.f||1))||p.p;if(p.q<1e-9)continue;const val=l?p.q*l:p.cost;h+=`<div class="c"><div class="r"><b>${esc(k.split('.')[0])}<span class="tag s">x${(+p.q.toFixed(3)).toLocaleString('it-IT')}</span></b><b>${eur(val)}</b></div><div class="r s"><span>${esc((P[k]||{}).n||'')}</span><span style="white-space:nowrap;color:${col(day(k))}">${l?(day(k)<0?'↘ ':'↗ ')+Math.abs(day(k)).toFixed(2).replace('.',',')+'%':'prezzo mancante'}</span></div></div>`}
+for(const k in v.h){const p=v.h[k],l=(last(k)*(p.f||1))||p.p;if(p.q<1e-9)continue;const val=l?p.q*l:p.cost;const c=lotti(k).reduce((a,x)=>a+x.q*x.p,0)||p.cost,g=val-c;h+=`<div class="c"><div class="r"><b>${esc(k.split('.')[0])}<span class="tag s">x${(+p.q.toFixed(3)).toLocaleString('it-IT')}</span></b><b>${eur(val)}</b></div><div class="r" style="font-size:14px"><span class="s">${esc((P[k]||{}).n||'')}</span><span style="white-space:nowrap;color:${col(g)}">${l?perc(c?g/c*100:0)+' · '+sg(rd(g)):'prezzo mancante'}</span></div>${l?`<div class="s">oggi ${perc(day(k))}</div>`:''}</div>`}
 if(S.robo)h+=`<div class="c r"><span>Robo advisor (fisso)</span><b>${eur(20)}</b></div>`;
 h+=`<div class="c r"><b>Totale investimenti</b><b>${eur(v.mkt)}</b></div><div class="c"><select id="os" style="width:100%">${Object.keys(P).map(k=>`<option value="${esc(k)}">${esc(P[k].n)} (${esc(k)})</option>`).join('')}</select><input id="od" type="date" style="width:100%;margin-top:8px"><input id="oq" inputmode="decimal" placeholder="Numero di azioni" style="width:100%;margin-top:8px"><input id="oe" inputmode="decimal" placeholder="Totale in euro" style="width:100%;margin-top:8px"><button class="p" id="buy">Ho comprato</button><button class="p" id="sell" style="background:var(--r)">Ho venduto</button></div><div id="pane">${S.ops.map((o,i)=>row(i,`<div>${o.q>0?'Acquisto':'Vendita'} ${esc(o.s)}<div class="s">${esc(o.date)} · ${Math.abs(o.q)} azioni</div></div><b>${eur(o.eur)}</b>`)).reverse().join('')}</div>`;return h}
 function say(t){$('msg').textContent=t;$('msg').hidden=!t}
@@ -81,11 +81,10 @@ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed'
 const ni=['home','log','chart','inv'].indexOf(tab),ind=document.querySelector('.ind');ind.style.opacity=ni<0?0:1;if(ni>=0)ind.style.transform=`translateX(${ni*100}%)`;
 if(tab==='home'){
 const dt=new Date().toLocaleDateString('it-IT',{day:'numeric',month:'long'});
-const pi=invHome(k),r=pi.length>1?resa(pi,pi[pi.length-1]):{d:0,pc:0};
-h=`<div class="r"><div class="s" id="lab">Totale · ${dt}</div><div class="r"><button class="tool" id="agg" aria-label="Aggiorna prezzi"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2 6M20 4v7h-7"/></svg></button></div></div>
-<div class="r" style="align-items:flex-end;margin-top:4px"><div class="big" id="val">${money(k.tot)}</div>${boxResa(r)}</div>${graficoHome(pi)}
+h=`<div class="r"><div class="s" id="lab">Totale · ${dt}</div><button class="tool" id="agg" aria-label="Aggiorna prezzi"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2 6M20 4v7h-7"/></svg></button></div>
+<div class="big" id="val">${money(k.tot)}</div>${graficoSoldi(k)}
 <div class="c"><div class="r"><div><div class="s">Scarto col bankroll</div><b style="font-size:30px;color:var(--a)">${sg(k.scarto)}</b></div><div class="s" style="text-align:right">reale ${eur(k.reale)}<br>atteso ${eur(k.ipo)}<br>extra ${sg(k.extra)}</div></div>${last?`<div class="s">${sg(rd(k.scarto-last.scarto))} dall’ultimo controllo (${esc(last.d)})</div>`:''}</div>
-<div class="grid"><div class="tile"><div class="s">${SOLDI}Liquidità</div><b>${eur(rd(k.reale-k.inv))}</b></div><div class="tile" data-t="inv"><div class="s">Investimenti</div><b>${eur(rd(k.inv+k.gain))}</b><span style="font-size:13px;color:${col(k.gain)}">${sg(k.gain)}</span></div></div>
+<div class="grid"><div class="tile"><div class="s">${SOLDI}Liquidità</div><b>${eur(rd(k.reale-k.inv))}</b></div><div class="tile" data-t="inv"><div class="s">Investimenti</div><b>${eur(rd(k.inv+k.gain))}</b><span style="font-size:13px;color:${col(etfOra(k).g)}">${sg(etfOra(k).g)}</span></div></div>
 ${(()=>{const n=new Date(),m=S.moves.filter(x=>{const d=new Date(when(x.d));return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear()}),u=rd(-m.filter(x=>x.v<0).reduce((a,x)=>a+x.v,0)),e=rd(m.filter(x=>x.v>0).reduce((a,x)=>a+x.v,0));return `<div class="tile" data-t="log" data-s2="moves"><div class="r"><span class="s">${n.toLocaleDateString('it-IT',{month:'long'})}</span><span class="s">${m.length} movimenti ›</span></div><div class="r"><b style="color:var(--r)">− ${eur(u)}</b><b style="color:var(--g)">+ ${eur(e)}</b></div><div class="bar" style="margin:8px 0 0;background:#5fe0b0"><i style="width:${u+e?u/(u+e)*100:0}%;background:#ff7d86"></i></div></div>`})()}
 <h2>Aggiorna i saldi</h2>`+S.accounts.map((a,i)=>`<div class="r c"><label for="a${i}">${SOLDI}${esc(a.n)}</label><span class="eu"><input class="v" id="a${i}" data-a="${i}" inputmode="decimal" autocomplete="off" value="${esc(T['a:'+a.n]||'')}">€</span></div>`).join('')
 +field('bk',`<img class="ic" src="${ICON}" alt="">Bankroll`,S.bankroll)
@@ -98,7 +97,7 @@ if(tab==='chart')h=chart();
 if(tab==='inv')h=titoli();
 if(tab==='home'&&!S.hold&&!S.checks.length)h+=`<label class="p imp">Importa backup<input type="file" id="imp" accept=".json" hidden></label>`;
 if(tab==='inv'){const d=Object.values(P).flatMap(x=>Object.keys(x.g)).sort().pop();h+=`<p class="s">${d?'Ultimo prezzo di mercato: '+d.split('-').reverse().join('/'):'Prezzi non disponibili'}</p>`}
-$('app').innerHTML=h;const add=tab==='add';document.documentElement.classList.toggle('fermo',add);$('nav').hidden=add}
+$('app').innerHTML=h;evidenzia();const add=tab==='add';document.documentElement.classList.toggle('fermo',add);$('nav').hidden=add}
 let mese=null;
 const LUNGHI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 function mesi(){
@@ -121,7 +120,7 @@ const MS=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic
 const when=d=>{const p=d.replace(/\./g,'').split(' ');return new Date(+p[2],MS.indexOf(p[1]),+p[0]).getTime()};
 const money=x=>{const [a,b]=eur(x).split(',');return `${a}<small>,${b}</small>`};
 // acquisti dei titoli ancora posseduti (metodo FIFO, come Revolut): [data, quota delle azioni attuali, prezzo pagato]
-const LOTTI={'EUNL.DE':[['2026-04-27',.778178,116.78],['2026-05-21',.072682,121.50],['2026-05-29',.149140,123.42]],'IS3N.DE':[['2026-04-27',1,44.493]],'IS3S.DE':[['2026-04-27',.881077,58.30],['2026-05-21',.118923,64.79]]};
+const LOTTI={'EUNL.DE':[['2026-04-27',.778178,116.78],['2026-05-21',.072682,121.50],['2026-05-29',.149140,123.42]],'IS3N.DE':[['2026-04-27',1,44.4938]],'IS3S.DE':[['2026-04-27',.881077,58.30],['2026-05-21',.118923,64.79]]};
 const DAL=new Date('2026-04-27T00:00').getTime();
 function lotti(k){const h=(S.hold||[]).find(x=>x.s===k),L=h?(LOTTI[k]||[]).map(([d,f,p])=>({t:new Date(d+'T00:00').getTime(),q:f*h.q,p})):[];
 [...S.ops].filter(o=>o.s===k&&o.date>START).sort((a,b)=>a.date.localeCompare(b.date)).forEach(o=>{if(o.q>0)L.push({t:new Date(o.date+'T00:00').getTime(),q:o.q,p:o.eur/o.q});else{let q=-o.q;for(const l of L){const u=Math.min(q,l.q);l.q-=u;q-=u}}});return L}
@@ -137,61 +136,84 @@ else{const da=Math.max(DAL,range==='all'?0:now-(range==='1m'?31:183)*864e5);p=gi
 return p}
 const primo=p=>p[0].c===0;
 function resa(p,q){const a=p[0],d=q.g-a.g,den=primo(p)?q.c:a.val+Math.max(0,q.c-a.c);return{d:rd(d),pc:den?d/den*100:0}}
-const perc=x=>`${x<0?'↘':'↗'} ${Math.abs(x).toFixed(2).replace('.',',')}%`;
+const perc=x=>`${x<=-.005?'↘':'↗'} ${Math.abs(x).toFixed(2).replace('.',',')}%`;
 const PERIODO={'1g':'oggi','1s':'ultima settimana',c:'dall’ultimo controllo','1m':'ultimo mese','6m':'ultimi 6 mesi',all:'dal 27 aprile'};
-function invHome(k){const keys=Object.keys(port().h).filter(x=>P[x]),p=andamento(keys);
-if(p.length>1){const n=p[p.length-1],corr=k.gain-(last0(keys));p.forEach(q=>q.g+=n.c?corr*q.c/n.c:0)}return p}
+const invHome=()=>andamento(Object.keys(port().h).filter(x=>P[x]));
+function etfOra(k){const keys=Object.keys(port().h).filter(x=>P[x]);const c=keys.reduce((a,x)=>a+lotti(x).reduce((t,l)=>t+l.q*l.p,0),0);if(!c)return{g:k.gain,pc:k.inv?k.gain/k.inv*100:0};const g=last0(keys);return{g:rd(g),pc:g/c*100}}
 const last0=keys=>keys.reduce((a,x)=>{const f=((S.hold||[]).find(y=>y.s===x)||{}).f||1;return a+lotti(x).reduce((s,l)=>s+l.q*(last(x)*f-l.p),0)},0);
 const boxResa=(r)=>`<div id="pc" style="text-align:right;color:${col(r.d)};font-size:14px">${perc(r.pc)}<br>${sg(r.d)}<div class="s">${PERIODO[range]}</div></div>`;
-function graficoHome(p){let body='<p class="s" style="padding:30px 16px;text-align:center">Prezzi in arrivo…</p>';CUR=null;
-if(p.length>1){const q=p.map(x=>({...x,v:x.g}));body=draw(q,'#ffbd66',150);CUR={p:q,ora:range==='1g',inv:true}}
-return `<div class="chart">${body}</div><div class="s" style="text-align:center">Profitto dei tuoi ETF · ${PERIODO[range]}</div>${periodi()}`}
+// tutti i soldi nel tempo: liquidità (controlli + movimenti) più valore degli investimenti
+function soldi(k){const now=Date.now(),v=port(),keys=Object.keys(v.h).filter(x=>P[x]),L={},D={},I={},f={};
+keys.forEach(x=>{L[x]=lotti(x);D[x]=daily(x);I[x]=intra(x);f[x]=((S.hold||[]).find(y=>y.s===x)||{}).f||1});
+const etf=(t,pr)=>keys.reduce((a,x)=>a+L[x].reduce((s,l)=>s+(l.t<=t?l.q*pr(x)*f[x]:0),0),0),fisso=v.mkt-etf(now,x=>last(x));
+const mv=S.moves.map(m=>({t:Math.min(when(m.d)+432e5,now-1),v:m.v,n:m.t}));
+const an=S.checks.map(c=>({t:Math.min(when(c.d)+648e5,now-2),v:c.reale-(c.inv??S.invested),c})).sort((a,b)=>a.t-b.t);an.push({t:now,v:k.reale-k.inv});
+const somma=(a,b)=>mv.reduce((s,m)=>s+(m.t>a&&m.t<=b?m.v:0),0);
+// tra due controlli i movimenti fanno scalini, il resto della differenza si distribuisce nei giorni
+const liq=t=>{let i=an.findIndex(a=>a.t>=t);if(i<0)i=an.length-1;const B=an[i];if(!i)return B.v-somma(t,B.t);const A=an[i-1];return A.v+somma(A.t,t)+(B.v-A.v-somma(A.t,B.t))*(t-A.t)/(B.t-A.t||1)};
+const punto=(t,l,pr)=>{const inv=etf(t,pr)+fisso;return{t,v:rd(l+inv),liq:rd(l),inv:rd(inv),mov:[],chk:null}};
+if(range==='1g'){let t=[...new Set(keys.flatMap(x=>I[x].map(y=>y[0])))].sort((a,b)=>a-b);if(!t.length)return[];const d=iso(t[t.length-1]);return t.filter(x=>iso(x)===d).map(x=>punto(x,k.reale-k.inv,y=>before(I[y],x)))}
+const inizio=Math.min(an[0].t,...mv.map(m=>m.t));
+const da=range==='all'?inizio:range==='c'?(an.length>1?an[an.length-2].t:now-864e5):Math.max(inizio,now-{'1s':7,'1m':31,'6m':183}[range]*864e5);
+const tempi=new Set([da,...an.map(a=>a.t)]);const g=new Date(da);g.setHours(20,0,0,0);for(;g.getTime()<now;g.setDate(g.getDate()+1))tempi.add(g.getTime());
+const p=[...tempi].filter(t=>t>=da&&t<now).sort((a,b)=>a-b).map(t=>punto(t,liq(t),x=>before(D[x],t)));p.push(punto(now,k.reale-k.inv,x=>last(x)));
+an.forEach(a=>{const q=a.c&&p.find(x=>x.t===a.t);if(q)q.chk=a.c});
+mv.forEach(m=>{const d=iso(m.t),q=p.find(x=>!x.chk&&x.t>=m.t&&iso(x.t)===d)||p.find(x=>iso(x.t)===d);if(q)q.mov.push(m)});
+return p}
+const CAP='Liquidità + investimenti · i pallini sono i controlli';
+function graficoSoldi(k){const p=soldi(k);let body='<p class="s" style="padding:30px 16px;text-align:center">Ancora pochi dati per questo periodo.</p>';CUR=null;
+if(p.length>1){body=draw(p,'#ffbd66',150).replace('<line class="sl"',p.filter(q=>q.chk).map(q=>`<circle cx="${q.x}" cy="${q.y}" r="3.2" fill="#121826" stroke="#fff" stroke-width="1.6"/>`).join('')+'<line class="sl"');CUR={p,ora:range==='1g',soldi:true}}
+return `<div class="chart">${body}</div><div class="s" id="cap" style="text-align:center;min-height:58px">${CAP}</div>${periodi()}`}
+function graficoInv(){const p=invHome();let body='<p class="s" style="padding:30px 16px;text-align:center">Prezzi in arrivo…</p>',r={d:0,pc:0};CUR=null;
+if(p.length>1){const q=p.map(x=>({...x,v:x.g}));body=draw(q,'#ffbd66',160);r=resa(p,p[p.length-1]);CUR={p:q,ora:range==='1g',inv:true,fisso:port().mkt-etfVal()}}
+return `<div class="s" id="lab">Investimenti</div><div class="r" style="align-items:flex-end"><div class="big" id="val">${money(port().mkt)}</div>${boxResa(r)}</div><div class="chart">${body}</div><div class="s" style="text-align:center">Profitto dei tuoi ETF · ${PERIODO[range]}</div>${periodi()}`}
+const etfVal=()=>Object.keys(port().h).filter(x=>P[x]).reduce((a,x)=>{const f=((S.hold||[]).find(y=>y.s===x)||{}).f||1;return a+lotti(x).reduce((s,l)=>s+l.q*last(x)*f,0)},0);
 const periodi=()=>`<div class="seg">${[['1g','1G'],['1s','1S'],['c','Controllo'],['1m','1M'],['6m','6M'],['all','Tutto']].map(([v,n])=>`<button data-r="${v}" aria-pressed="${range===v}">${n}</button>`).join('')}</div>`;
-let range='all',serie='reale',CUR=null,scrub=false;try{range=localStorage.getItem('periodo')||'all'}catch(e){}
+let range='all',selA=null,selS=null,CUR=null,scrub=false;try{range=localStorage.getItem('periodo')||'all'}catch(e){}
 const giorno=t=>new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'});
 const iso=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const before=(arr,t)=>{let v=arr.length?arr[0][1]:0;for(const x of arr){if(x[0]>t)break;v=x[1]}return v};
 const daily=k=>Object.keys((P[k]||{}).g||{}).sort().map(d=>[new Date(d+'T12:00').getTime(),P[k].g[d]]);
 const intra=k=>((P[k]||{}).i||[]).map(x=>[x[0]*1000,x[1]]);
-function mktSeries(times,get,base){const keys=Object.keys(port().h).filter(k=>P[k]),h=port().h,arr={};keys.forEach(k=>arr[k]=get(k));return times.map(t=>({t,v:rd(keys.reduce((s,k)=>s+h[k].q*(h[k].f||1)*(before(arr[k],t)-last(k)),base))}))}
-function series(k,what){
- const now=Date.now(),keys=Object.keys(port().h).filter(x=>P[x]);
- if(range==='1g'){let t=[...new Set(keys.flatMap(x=>intra(x).map(y=>y[0])))].sort((a,b)=>a-b);if(t.length){const d=iso(t[t.length-1]);t=t.filter(x=>iso(x)===d)}return{p:mktSeries(t,intra,k.tot),ora:true,nota:'Ultima giornata di mercato: si muovono solo gli investimenti'}}
- if(range==='1s'){const t=[...new Set(keys.flatMap(x=>daily(x).map(y=>y[0])))].sort((a,b)=>a-b).slice(-6);return{p:mktSeries(t,daily,k.tot),nota:'Ultima settimana di mercato: si muovono solo gli investimenti'}}
- const val={reale:c=>c.reale,ipo:c=>c.ipo,scarto:c=>c.scarto}[what],nowv={reale:k.reale,ipo:k.ipo,scarto:k.scarto}[what];
- let p=S.checks.map(c=>({t:when(c.d),v:val(c)})).sort((a,b)=>a.t-b.t);
- if(range==='c')p=p.slice(-1);else if(range!=='all'){const da=now-(range==='1m'?31:183)*864e5;p=p.filter(x=>x.t>=da)}
- p.push({t:now,v:nowv});return{p,nota:what==='reale'?'Dai tuoi controlli, senza i profitti degli investimenti':'Dai tuoi controlli'}}
 function draw(p,color,hh){const W=390,lo=Math.min(...p.map(x=>x.v)),hi=Math.max(...p.map(x=>x.v)),n=p.length-1;
  const t0=p[0].t,t1=p[n].t,even=range==='1g'||range==='1s';
  p.forEach((q,i)=>{q.x=6+(even?i/(n||1):t1>t0?(q.t-t0)/(t1-t0):1)*(W-12);q.y=hi>lo?hh-10-(q.v-lo)/(hi-lo)*(hh-24):hh/2});
  let d=`M${p[0].x},${p[0].y}`;for(let i=1;i<=n;i++){const a=p[i-1],b=p[i],m=(a.x+b.x)/2;d+=even?` L${b.x},${b.y}`:` C${m},${a.y} ${m},${b.y} ${b.x},${b.y}`}
  return `<svg viewBox="0 0 ${W} ${hh}" role="img" aria-label="Andamento"><defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${color}" stop-opacity=".42"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs><path d="${d} L${p[n].x},${hh} L${p[0].x},${hh}Z" fill="url(#gr)"/><path d="${d}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round"/><line x1="0" x2="${W}" y1="${p[0].y}" y2="${p[0].y}" stroke="#fff" opacity=".3" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/><line class="sl" y1="0" y2="${hh}" stroke="#fff" opacity="0"/><circle class="sd" cx="${p[n].x}" cy="${p[n].y}" r="5.5" fill="${color}"/></svg>`}
-function grafico(k){const r=series(k,serie),p=r.p;
- let body='<p class="s" style="padding:30px 16px;text-align:center">Ancora pochi dati per questo periodo.</p>',delta='';CUR=null;
- if(p.length>1){body=draw(p,serie==='ipo'?'#8fb8ff':serie==='scarto'?'#5fe0b0':'#ffbd66',170);const d=rd(p[p.length-1].v-p[0].v);delta=`<span style="color:${col(d)}">${d<0?'▼':'▲'} ${sg(d)}</span> · `;CUR={p,ora:r.ora}}
- return `<div class="chart">${body}</div><div class="s" style="text-align:center">${delta}${r.nota}</div>${periodi()}`}
-function chart(){const k=calc(),g=grafico(k),v=port();
- const short=range==='1g'||range==='1s';
- let h=`<div class="s" id="lab">${short?'Budget totale':{reale:'Budget reale',ipo:'Budget atteso',scarto:'Scarto'}[serie]}</div><div class="big" id="val">${money(short?k.tot:{reale:k.reale,ipo:k.ipo,scarto:k.scarto}[serie])}</div>${g}`;
- if(!short)h+=`<div class="seg">${[['reale','Reale'],['ipo','Atteso'],['scarto','Scarto']].map(([v,n])=>`<button data-q="${v}" aria-pressed="${serie===v}">${n}</button>`).join('')}</div>`;
- h+=`<div class="grid"><div class="tile"><div class="s">Rendimento</div><b style="color:${col(k.gain)}">${k.inv?(k.gain/k.inv*100).toFixed(2).replace('.',','):'0'}%</b><span class="s">${sg(k.gain)}</span></div><div class="tile"><div class="s">Controlli</div><b>${S.checks.length}</b><span class="s">salvati</span></div></div>`;
+function chart(){const k=calc(),v=port(),e=etfOra(k);
+ let h=graficoInv();
+ h+=`<div class="grid"><div class="tile"><div class="s">Rendimento totale</div><b style="color:${col(e.g)}">${e.pc.toFixed(2).replace('.',',')}%</b><span class="s">${sg(e.g)}</span></div><div class="tile"><div class="s">Controlli</div><b>${S.checks.length}</b><span class="s">salvati</span></div></div>`;
  const etf=Object.keys(v.h).filter(x=>P[x]&&v.h[x].q>0).map(x=>{const p=andamento([x]),r=p.length>1?resa(p,p[p.length-1]):{d:0,pc:0};return `<div class="r" style="padding:6px 0"><span>${esc(x.split('.')[0])}<div class="s">${eur(rd(v.h[x].q*last(x)*(v.h[x].f||1)))}</div></span><span style="text-align:right;color:${col(r.d)}"><b>${perc(r.pc)}</b><div style="font-size:13px">${sg(r.d)}</div></span></div>`}).join('');
  if(etf)h+=`<div class="c"><b>Profitto degli ETF · ${PERIODO[range]}</b>${etf}</div>`;
  const parts=[['Liquidità',rd(k.reale-k.inv),'#8fb8ff'],...Object.keys(v.h).filter(x=>v.h[x].q>0).map((x,i)=>[x.split('.')[0],rd(v.h[x].q*(last(x)*(v.h[x].f||1)||v.h[x].p||0)),['#ffbd66','#5fe0b0','#c9a2ff','#ff9db0'][i%4]])];
  if(S.robo)parts.push(['Robo advisor',20,'#7fd8e8']);
  const tot=parts.reduce((a,x)=>a+x[1],0)||1;
  let off=0;const C=2*Math.PI*80;
- h+=`<div class="c"><b>Allocazione</b><svg viewBox="0 0 200 200" style="display:block;width:78%;margin:8px auto">${parts.map(([n,val,c])=>{const len=val/tot*C,seg=`<circle cx="100" cy="100" r="80" fill="none" stroke="${c}" stroke-width="14" stroke-dasharray="${Math.max(1,len-3)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 100 100)"/>`;off+=len;return seg}).join('')}<text x="100" y="101" text-anchor="middle" fill="#fff" font-size="21" font-weight="700">${eur(rd(tot))}</text><text x="100" y="121" text-anchor="middle" fill="#fff" opacity=".6" font-size="11">in totale</text></svg>${parts.map(([n,val,c])=>`<div class="r" style="padding:5px 0"><span><i style="display:inline-block;width:10px;height:10px;border-radius:5px;background:${c};margin-right:8px"></i>${esc(n)}</span><span>${eur(val)} <span class="s">${Math.round(val/tot*100)}%</span></span></div>`).join('')}</div>`;
- const sc=S.checks.slice(-14);if(sc.length){const m=Math.max(...sc.map(c=>Math.abs(c.scarto)))||1,w=320/sc.length;h+=`<div class="c"><b>Scarto a ogni controllo</b><div class="chart" style="touch-action:auto"><svg viewBox="0 0 320 120">${sc.map((c,i)=>{const bh=Math.abs(c.scarto)/m*55;return `<rect x="${i*w+3}" y="${c.scarto<0?60:60-bh}" width="${w-6}" height="${Math.max(1,bh)}" rx="3" fill="${c.scarto<0?'#ff7d86':'#5fe0b0'}"/>`}).join('')}<line x1="0" x2="320" y1="60" y2="60" stroke="#fff" opacity=".25"/></svg></div><div class="r s"><span>${esc(sc[0].d)}</span><span>${esc(sc[sc.length-1].d)}</span></div></div>`}
+ FETTE={parts,tot};
+ const arco=(c,w,len,o)=>`<circle cx="100" cy="100" r="80" fill="none" stroke="${c}" stroke-width="${w}" stroke-dasharray="${len} ${C}" stroke-dashoffset="${-o}" transform="rotate(-90 100 100)"/>`;
+ h+=`<div class="c"><b>Allocazione</b><svg viewBox="0 0 200 200" style="display:block;width:78%;margin:8px auto;overflow:visible">${parts.map(([n,val,c],i)=>{const len=val/tot*C,g=`<g data-fa="${i}">${arco('transparent',36,len,off)}${arco(c,14,Math.max(1,len-3),off)}</g>`;off+=len;return g}).join('')}<text id="c1" x="100" y="101" text-anchor="middle" fill="#fff" font-size="21" font-weight="700"></text><text id="c2" x="100" y="121" text-anchor="middle" fill="#fff" opacity=".6" font-size="11"></text></svg>${parts.map(([n,val,c],i)=>`<div class="r" data-fa="${i}" style="padding:7px 0"><span><i style="display:inline-block;width:10px;height:10px;border-radius:5px;background:${c};margin-right:8px"></i>${esc(n)}</span><span>${eur(val)} <span class="s">${Math.round(val/tot*100)}%</span></span></div>`).join('')}</div>`;
+ const sc=S.checks.slice(-14);if(sc.length){const m=Math.max(...sc.map(c=>Math.abs(c.scarto)))||1,w=320/sc.length;h+=`<div class="c"><b>Scarto a ogni controllo</b><svg viewBox="0 0 320 120" style="display:block;width:100%;margin-top:8px">${sc.map((c,i)=>{const bh=Math.abs(c.scarto)/m*55;return `<g data-sc="${i}"><rect x="${i*w}" y="0" width="${w}" height="120" fill="transparent"/><rect x="${i*w+3}" y="${c.scarto<0?60:60-bh}" width="${w-6}" height="${Math.max(1,bh)}" rx="3" fill="${c.scarto<0?'#ff7d86':'#5fe0b0'}"/></g>`}).join('')}<line x1="0" x2="320" y1="60" y2="60" stroke="#fff" opacity=".25" pointer-events="none"/></svg><div class="r s"><span>${esc(sc[0].d)}</span><span>${esc(sc[sc.length-1].d)}</span></div><div id="sci"></div></div>`}
  const mesi={};S.moves.forEach(x=>{const d=new Date(when(x.d)),key=d.getFullYear()*12+d.getMonth(),o=mesi[key]||(mesi[key]={n:MS[d.getMonth()]+' '+d.getFullYear(),in:0,out:0});if(x.v>0)o.in+=x.v;else o.out-=x.v});
- const ks=Object.keys(mesi).sort((a,b)=>b-a).slice(0,6);if(ks.length){const m=Math.max(...ks.map(x=>Math.max(mesi[x].in,mesi[x].out)))||1;h+=`<div class="c"><b>Entrate e uscite registrate</b>${ks.map(x=>{const o=mesi[x];return `<div class="s" style="margin-top:8px">${o.n}</div><div class="r"><span>Entrate</span><span style="color:var(--g)">${eur(rd(o.in))}</span></div><div class="bar"><i style="width:${o.in/m*100}%;background:#5fe0b0"></i></div><div class="r"><span>Uscite</span><span style="color:var(--r)">${eur(rd(o.out))}</span></div><div class="bar"><i style="width:${o.out/m*100}%;background:#ff7d86"></i></div>`}).join('')}</div>`}
+ const ks=Object.keys(mesi).sort((a,b)=>b-a).slice(0,6);if(ks.length){const m=Math.max(...ks.map(x=>Math.max(mesi[x].in,mesi[x].out)))||1;h+=`<div class="c"><b>Riepilogo spese</b>${ks.map(x=>{const o=mesi[x];return `<div class="s" style="margin-top:8px">${o.n}</div><div class="r"><span>Entrate</span><span style="color:var(--g)">${eur(rd(o.in))}</span></div><div class="bar"><i style="width:${o.in/m*100}%;background:#5fe0b0"></i></div><div class="r"><span>Uscite</span><span style="color:var(--r)">${eur(rd(o.out))}</span></div><div class="bar"><i style="width:${o.out/m*100}%;background:#ff7d86"></i></div>`}).join('')}</div>`}
  return h}
+let FETTE=null;
+function evidenzia(){if(!$('c1'))return;
+ if(!FETTE.parts[selA])selA=null;
+ document.querySelectorAll('[data-fa]').forEach(e=>e.style.opacity=selA===null||+e.dataset.fa===selA?1:.2);
+ const f=selA===null?null:FETTE.parts[selA];$('c1').textContent=eur(f?f[1]:rd(FETTE.tot));$('c2').textContent=f?f[0]+' · '+(f[1]/FETTE.tot*100).toFixed(1).replace('.',',')+'%':'in totale';
+ const sc=S.checks.slice(-14),c=sc[selS];if(!c)selS=null;
+ document.querySelectorAll('[data-sc]').forEach(e=>e.style.opacity=selS===null||+e.dataset.sc===selS?1:.2);
+ if(!$('sci'))return;if(!c){$('sci').innerHTML='<p class="s" style="text-align:center;margin:10px 0 0">Tocca una barra per i dettagli</p>';return}
+ const pr=S.checks[S.checks.length-sc.length+selS-1],l=(a,b,x)=>`<div class="r"><span class="s">${a}</span><span${x?` style="color:${x}"`:''}>${b}</span></div>`;
+ $('sci').innerHTML=`<div style="border-top:1px solid rgba(255,255,255,.14);margin-top:10px;padding-top:10px"><div class="r"><b>${esc(c.d)}</b><b style="font-size:22px;color:${col(c.scarto)}">${sg(c.scarto)}</b></div>${pr?l('Rispetto al controllo prima',sg(rd(c.scarto-pr.scarto)),col(c.scarto-pr.scarto)):''}${l('Budget reale',eur(c.reale))}${l('Budget atteso',eur(c.ipo))}${c.bk===undefined?'':l('Bankroll',eur(c.bk))}${c.extra===undefined?'':l('Spese extra',sg(c.extra))}</div>`}
 function point(e){if(!scrub||!CUR)return;const svg=document.querySelector('.chart svg');if(!svg)return;const b=svg.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*390;let q=CUR.p[0];CUR.p.forEach(c=>{if(Math.abs(c.x-x)<Math.abs(q.x-x))q=c});
  svg.querySelector('.sd').setAttribute('cx',q.x);svg.querySelector('.sd').setAttribute('cy',q.y);const l=svg.querySelector('.sl');l.setAttribute('x1',q.x);l.setAttribute('x2',q.x);l.setAttribute('opacity','.5');
- if(CUR.inv){$('val').innerHTML=money(rd(q.val+(S.robo?20:0)));$('lab').textContent='Investimenti · '+giorno(q.t)+(CUR.ora?', '+new Date(q.t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'');$('pc').outerHTML=boxResa(resa(CUR.p,q));return}
- $('val').innerHTML=money(q.v);$('lab').textContent=CUR.ora?giorno(q.t)+', '+new Date(q.t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):giorno(q.t)+(range==='1s'?'':' · senza profitti')}
-document.addEventListener('pointerdown',e=>{const c=e.target.closest('.chart');if(!c||!CUR||c.style.touchAction==='auto')return;scrub=true;point(e)});
+ if(CUR.soldi){$('val').innerHTML=money(q.v);$('lab').textContent=giorno(q.t)+(CUR.ora?', '+new Date(q.t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'');
+ const m=q.mov.slice(0,2).map(x=>esc(x.n)+' <span style="color:'+col(x.v)+'">'+sg(x.v)+'</span>').join(' · ')+(q.mov.length>2?' · +'+(q.mov.length-2):'');
+ $('cap').innerHTML=`Liquidità ${eur(q.liq)} · Investimenti ${eur(q.inv)}${q.chk?`<br>Controllo · scarto <span style="color:${col(q.chk.scarto)}">${sg(q.chk.scarto)}</span>`:''}${m?'<br>'+m:''}`;return}
+ if(CUR.inv){$('val').innerHTML=money(rd(q.val+CUR.fisso));$('lab').textContent='Investimenti · '+giorno(q.t)+(CUR.ora?', '+new Date(q.t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'');$('pc').outerHTML=boxResa(resa(CUR.p,q));return}
+}
+document.addEventListener('pointerdown',e=>{const c=e.target.closest('.chart');if(!c||!CUR)return;scrub=true;point(e)});
 document.addEventListener('pointermove',point);
 const fine=()=>{if(scrub){scrub=false;render()}};document.addEventListener('pointerup',fine);document.addEventListener('pointercancel',fine);
 const slega=()=>S.moves.forEach(m=>delete m.a);
@@ -210,8 +232,9 @@ const molla={duration:260,easing:'cubic-bezier(.25,.8,.3,1)'};
 function chiudi(el){el.classList.remove('det');el.style.overflow='hidden';el.animate([{height:el.offsetHeight+'px',opacity:1},{height:'0px',opacity:0,marginTop:'0px',paddingTop:'0px',paddingBottom:'0px',borderWidth:'0px'}],{...molla,fill:'forwards'}).onfinish=()=>el.remove()}
 function apri(w){const i=+w.dataset.i,gia=det===i;document.querySelectorAll('.det').forEach(chiudi);det=gia?null:i;if(gia)return;w.insertAdjacentHTML('afterend',detail(S.checks[i]));const el=w.nextElementSibling,h=el.offsetHeight;el.animate([{height:'0px',opacity:0,paddingTop:'0px',paddingBottom:'0px'},{height:h+'px',opacity:1}],molla)}
 function sure(b){if(b.dataset.ok)return true;b.dataset.ok=1;b.textContent='Elimina?';return false}
-document.addEventListener('click',e=>{const t=e.target.closest('.tile[data-t]');if(t){if(t.dataset.s2)sub=t.dataset.s2;tab=t.dataset.t;render();scrollTo(0,0);return}const b=e.target.closest('button');if(!b||!S)return;
-if(b.id==='chiudi'){document.activeElement.blur();tab=prima;render();scrollTo(0,0)}else if(b.id==='agg'){b.classList.add('spin');Promise.all([aggiorna(),new Promise(r=>setTimeout(r,700))]).then(()=>{b.classList.remove('spin');render()})}else if(b.dataset.sug!==undefined){$('md').value=b.dataset.sug;$('mv').focus()}else if(b.dataset.del){via(b.parentNode,+b.dataset.del)}else if(b.dataset.s){sub=b.dataset.s;render()}else if(b.dataset.r){range=b.dataset.r;try{localStorage.setItem('periodo',range)}catch(e){}render()}else if(b.dataset.q){serie=b.dataset.q;render()}else if(b.dataset.t){fresh=null;if(sub==='ops')sub='checks';if(b.dataset.t==='add')prima=tab;tab=b.dataset.t;render();scrollTo(0,0)}
+document.addEventListener('click',e=>{const t=e.target.closest('.tile[data-t]');if(t){if(t.dataset.s2)sub=t.dataset.s2;tab=t.dataset.t;render();scrollTo(0,0);return}if(tab==='chart'){const a=e.target.closest('[data-fa]'),c=e.target.closest('[data-sc]');if(a){selA=selA===+a.dataset.fa?null:+a.dataset.fa;evidenzia();return}if(c){selS=selS===+c.dataset.sc?null:+c.dataset.sc;evidenzia();return}if(!e.target.closest('button')&&(selA!==null||selS!==null)){selA=selS=null;evidenzia();return}}
+const b=e.target.closest('button');if(!b||!S)return;
+if(b.id==='chiudi'){document.activeElement.blur();tab=prima;render();scrollTo(0,0)}else if(b.id==='agg'){b.classList.add('spin');Promise.all([aggiorna(),new Promise(r=>setTimeout(r,700))]).then(()=>{b.classList.remove('spin');render()})}else if(b.dataset.sug!==undefined){$('md').value=b.dataset.sug;$('mv').focus()}else if(b.dataset.del){via(b.parentNode,+b.dataset.del)}else if(b.dataset.s){sub=b.dataset.s;render()}else if(b.dataset.r){range=b.dataset.r;try{localStorage.setItem('periodo',range)}catch(e){}render()}else if(b.dataset.t){fresh=null;if(sub==='ops')sub='checks';if(b.dataset.t==='add')prima=tab;tab=b.dataset.t;render();scrollTo(0,0)}
 else if(b.dataset.da){if(sure(b)){S.accounts.splice(+b.dataset.da,1);save()}}
 else if(b.id==='na'){const n=$('nn').value.trim();if(n){S.accounts.push({n,v:0});save()}}
 else if(b.id==='buy'||b.id==='sell'){const q=num($('oq').value),v=num($('oe').value),k=$('os').value,d=$('od').value;if(!k||!d||!(q>0)||!(v>0)){say('Compila titolo, data, azioni e totale.');return}if(b.id==='sell'&&q>((port().h[k]||{}).q||0)+1e-9){say('Non hai abbastanza azioni registrate.');return}S.ops.push({s:k,date:d,q:b.id==='buy'?q:-q,eur:rd(v)});save()}
@@ -229,7 +252,7 @@ S.accounts.forEach(a=>{if(a.n==='Soldi Liquidi')a.n='Liquidità'});
 say('');$('nav').hidden=false;render();
 try{const u=S.checks[S.checks.length-1],c=S.accounts[0];if(!localStorage.getItem('fix600')&&c&&u){if(c.v===600){c.v=rd(u.reale-(u.inv??S.invested));localStorage.setItem('bilancio',JSON.stringify(S))}localStorage.setItem('fix600','1')}}catch(e){}
 const aggiorna=()=>fetch('https://raw.githubusercontent.com/matteogiampaoletti246-hue/bilancio-app/main/prezzi.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{P=d;if(!document.activeElement.matches('input'))render()}).catch(()=>{});
-const V='8';
+const V='9';
 // Aggiornamento automatico: controlla ogni 5 secondi mentre l'app è aperta e ricarica da sola, restando nella stessa schermata
 function versione(){if(location.protocol==='file:'||document.hidden)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const n=t.trim();if(!/^\d+$/.test(n)||n===V||location.search==='?v='+n||tab==='add'||G||scrub||document.activeElement.matches('input,select'))return;try{sessionStorage.setItem('posto',JSON.stringify([tab,sub,scrollY]))}catch(e){}location.replace('?v='+n)}).catch(()=>{})}
 try{const x=JSON.parse(sessionStorage.getItem('posto'));sessionStorage.removeItem('posto');if(x){[tab,sub]=x;render();scrollTo(0,x[2])}}catch(e){}
