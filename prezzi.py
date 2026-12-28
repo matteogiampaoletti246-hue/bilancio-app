@@ -39,7 +39,8 @@ for s in syms:
         g={giorno(t):euro(t,x) for t,x in g0}
         i=dict(map(tuple,v.get('i',[]))) if v.get('v')==3 else {}
         try:
-            ore=yahoo(s,'1mo','60m')[1];avuti={giorno(t) for t in i}
+            ore=yahoo(s,'1mo','60m')[1];avuti={giorno(t) for t in i if t%86400>=16*3600} # giornate salvate a metà: si completano con Yahoo
+            i={t:x for t,x in i.items() if giorno(t) in avuti or giorno(t) not in {giorno(q) for q,_ in ore}}
             for n,(t,x) in enumerate(ore):
                 if giorno(t) not in avuti:
                     ultimo=n+1==len(ore) or giorno(ore[n+1][0])!=giorno(t)
