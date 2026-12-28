@@ -69,7 +69,7 @@ h=`<div id="pane"><div class="seg"><button data-s="checks" aria-pressed="${sub==
 if(tab==='chart')h=chart();
 if(tab==='inv')h=titoli();
 if(tab==='home'&&!S.hold&&!S.checks.length)h+=`<label class="p imp">Importa backup<input type="file" id="imp" accept=".json" hidden></label>`;
-if(tab==='inv'){const d=Object.values(P).flatMap(x=>Object.keys(x.g)).sort().pop();h+=`<p class="s">${d?'Ultimo prezzo di mercato: '+d.split('-').reverse().join('/'):'Prezzi non disponibili'}</p><button id="exp" class="s" style="width:100%">Salva una copia di sicurezza</button>`}
+if(tab==='inv'){const d=Object.values(P).flatMap(x=>Object.keys(x.g)).sort().pop();h+=`<p class="s">${d?'Ultimo prezzo di mercato: '+d.split('-').reverse().join('/'):'Prezzi non disponibili'}</p>`}
 $('app').innerHTML=h}
 const row=(i,x,more='')=>`<div class="sw${sub==='moves'&&fresh===i?' new':''}" data-i="${i}"><button class="del" data-del="${i}">Elimina</button><div class="c r">${x}</div></div>${more}`;
 function detail(c){const inv=c.inv??S.invested,ex=c.extra,bk=c.bk??(ex===undefined?undefined:rd(c.ipo-ex));
@@ -100,7 +100,6 @@ if(b.dataset.del){remove(+b.dataset.del)}else if(b.dataset.s){sub=b.dataset.s;re
 else if(b.dataset.da){if(sure(b)){S.accounts.splice(+b.dataset.da,1);save()}}
 else if(b.id==='na'){const n=$('nn').value.trim();if(n){S.accounts.push({n,v:0});save()}}
 else if(b.id==='buy'||b.id==='sell'){const q=num($('oq').value),v=num($('oe').value),k=$('os').value,d=$('od').value;if(!k||!d||!(q>0)||!(v>0)){say('Compila titolo, data, azioni e totale.');return}if(b.id==='sell'&&q>((port().h[k]||{}).q||0)+1e-9){say('Non hai abbastanza azioni registrate.');return}S.ops.push({s:k,date:d,q:b.id==='buy'?q:-q,eur:rd(v)});save()}
-else if(b.id==='exp'){const f=new File([JSON.stringify(S)],'bilancio-backup.json',{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}}
 else if(b.id==='chk'){const k=calc();S.checks.push({d:today(),reale:k.reale,ipo:k.ipo,scarto:k.scarto,extra:k.extra,inv:k.inv,bk:S.bankroll,tot:k.tot});T={};tab='log';sub='checks';save()}
 else if(b.id==='in'||b.id==='out'){const v=Math.abs(num($('mv').value));if(!v){say('Scrivi un importo valido.');return}S.moves.push({d:today(),t:$('md').value.trim()||'Senza nome',v:rd(b.id==='in'?v:-v)});tab='log';sub='moves';fresh=S.moves.length-1;say('');save();scrollTo(0,0)}});
 document.addEventListener('change',e=>{const i=e.target;if(!i.classList.contains('v'))return;const key=i.dataset.a?'a:'+S.accounts[+i.dataset.a].n:i.id;if(!i.value.trim()){delete T[key];return}const v=num(i.value);if(!isFinite(v)){say('Importo non valido.');return}
