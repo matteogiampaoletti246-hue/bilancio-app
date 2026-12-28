@@ -1,0 +1,2 @@
+# Un simbolo Yahoo Finance per riga (es. AAPL, ENI.MI, VWCE.DE)
+AAPL

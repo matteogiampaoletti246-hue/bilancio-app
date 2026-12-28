@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<title>Bilancio</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="App personale di bilancio: saldi dei conti, spese e movimenti extra, confronto con il bankroll e storico dei controlli. Schede Home, Movimento e Storico.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--g:#1f6b47;--r:#a32d2d}
+*{box-sizing:border-box}body{margin:0;background:#f3f1ea;color:#1d2a22;font:16px/1.5 -apple-system,system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:16px 16px 90px}
+.c{background:#fff;border-radius:14px;padding:12px 14px;margin-top:8px}
+.r{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.big{font-size:38px;font-weight:600}.s{font-size:13px;opacity:.65}
+input,button,select{font:inherit;border:1px solid #d9d5c8;border-radius:10px;padding:9px 10px;background:#fff;color:inherit;min-width:0}
+input.v{width:120px;text-align:right}
+button.p{background:var(--g);color:#fff;border:0;width:100%;margin-top:10px}
+button.x{border:0;color:var(--r);padding:4px 8px}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;display:flex;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;border:0;font-size:14px;padding:10px 2px;white-space:nowrap}nav button[aria-pressed=true]{background:var(--g);color:#fff}
+.eu{display:flex;align-items:center;width:150px;border:1px solid #d9d5c8;border-radius:10px;padding-right:12px;background:#fff}.eu:focus-within{border-color:var(--g);box-shadow:0 0 0 2px var(--g)}.eu input,.eu input:focus{border:0;outline:0;box-shadow:none;background:transparent;flex:1;width:100%;text-align:right;padding-right:6px}.sw.new .c{background:#dcefe3}
+h2{font-size:15px;margin:18px 0 0}
+.ic{width:24px;height:24px;border-radius:6px;vertical-align:middle;margin-right:8px}
+.sw{position:relative;overflow:hidden;border-radius:14px;margin-top:8px;background:var(--r);touch-action:pan-y}
+.sw .c{box-shadow:0 0 0 1px #fff;position:relative;margin:0;transition:transform .2s;user-select:none;-webkit-user-select:none}
+.sw .del{position:absolute;top:0;bottom:0;right:0;width:120px;background:var(--r);color:#fff;border:0;border-radius:0;font-size:19px;font-weight:700}
+.seg{display:flex;gap:6px;padding:4px 0 8px}.seg button{flex:1}.seg button[aria-pressed=true]{background:var(--g);color:#fff}
+#pane{min-height:65vh}svg{width:100%;display:block}
+</style></head><body>
+<main><div id="msg" class="c">Carico i tuoi dati…</div><div id="app"></div></main>
+<nav id="nav" hidden><button data-t="home">Home</button><button data-t="add">+ Movimento</button><button data-t="log">Storico</button><button data-t="chart">Grafico</button><button data-t="inv">Titoli</button></nav>
+<script>
+const ICON='data:image/jpeg;base64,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';
+let P={},fresh=null,T={},det=null,sub='checks',per='d',sel=null,S=null,ref=null,tab='home',live=false;
+const $=id=>document.getElementById(id);
+const rd=x=>Math.round(x*100)/100;
+const eur=x=>new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'}).format(x);
+const sg=x=>(x>0?'+':'')+eur(x);
+const col=x=>x<0?'var(--r)':'var(--g)';
+const num=s=>{s=s.trim().replace(/[€\s]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return s===''?NaN:Number(s)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const today=()=>new Date().toLocaleDateString('it-IT',{day:'2-digit',month:'short',year:'numeric'});
+const START='2026-12-28';
+function port(){const h={};let added=0,real=0;[...S.ops].sort((a,b)=>a.date.localeCompare(b.date)).forEach(o=>{const p=h[o.s]||(h[o.s]={q:0,cost:0});const nuovo=o.date>START;
+if(o.q>0){p.q+=o.q;p.cost+=o.eur;if(nuovo)added+=o.eur}else{const q=Math.min(-o.q,p.q),c=p.q?p.cost*q/p.q:0;p.q-=q;p.cost-=c;if(nuovo){added-=c;real+=o.eur-c}}});
+const inv=rd(S.invested+added);let cost=0,val=0;for(const k in h){const l=last(k);cost+=h[k].cost;val+=l?h[k].q*l:h[k].cost}
+const mkt=S.ops.length?rd(val+Math.max(0,inv-cost)):(S.market??inv);return{h,inv,real:rd(real),mkt}}
+function last(k){const g=P[k]&&P[k].g;if(!g)return 0;const d=Object.keys(g).sort();return g[d[d.length-1]]}
+function calc(){const v=port();const reale=rd(S.accounts.reduce((a,c)=>a+c.v,v.inv));const extra=rd(S.moves.reduce((a,m)=>a+m.v,S.base));const ipo=rd(S.bankroll+extra+v.real);const gain=rd(v.mkt-v.inv);return{reale,extra,ipo,gain,inv:v.inv,tot:rd(reale+gain),scarto:rd(reale-ipo)}}
+function titoli(){sub='ops';const v=port();let h=`<h2>I miei titoli</h2>`;
+for(const k in v.h){const p=v.h[k],l=last(k);if(p.q<1e-9)continue;const val=l?p.q*l:p.cost;h+=`<div class="c"><div class="r"><b>${esc(k)}</b><b>${eur(val)}</b></div><div class="r s"><span>${+p.q.toFixed(6)} azioni · speso ${eur(p.cost)}</span><span style="color:${col(val-p.cost)}">${l?sg(rd(val-p.cost)):'prezzo mancante'}</span></div></div>`}
+h+=`<div class="c"><select id="os" style="width:100%">${Object.keys(P).map(k=>`<option value="${esc(k)}">${esc(P[k].n)} (${esc(k)})</option>`).join('')}</select><input id="od" type="date" style="width:100%;margin-top:8px"><input id="oq" inputmode="decimal" placeholder="Numero di azioni" style="width:100%;margin-top:8px"><input id="oe" inputmode="decimal" placeholder="Totale in euro" style="width:100%;margin-top:8px"><button class="p" id="buy">Ho comprato</button><button class="p" id="sell" style="background:var(--r)">Ho venduto</button></div><div id="pane">${S.ops.map((o,i)=>row(i,`<div>${o.q>0?'Acquisto':'Vendita'} ${esc(o.s)}<div class="s">${esc(o.date)} · ${Math.abs(o.q)} azioni</div></div><b>${eur(o.eur)}</b>`)).reverse().join('')}</div>`;return h}
+function say(t){$('msg').textContent=t;$('msg').hidden=!t}
+function save(){try{localStorage.setItem('bilancio',JSON.stringify(S));say('')}catch(e){say('Salvataggio non riuscito.')}if(!(tab==='home'&&document.activeElement.matches('input')))render()}
+const field=(id,label,v)=>`<div class="r c"><label for="${id}">${label}</label><span class="eu"><input class="v" id="${id}" inputmode="decimal" autocomplete="off" value="${esc(T.bk||'')}">€</span></div>`;
+function render(){
+const k=calc(),last=S.checks[S.checks.length-1];let h='';
+document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));
+if(tab==='home'){
+h=`<div class="s">Il mio budget totale</div><div class="big">${eur(k.tot)}</div><div class="s">Per il bankroll: ${eur(k.reale)} · profitto investimenti <span style="color:${col(k.gain)}">${sg(k.gain)}</span></div>
+<div class="c" style="background:${col(k.scarto)};color:#fff"><div class="r"><span>Scarto col bankroll</span><b style="font-size:22px">${sg(k.scarto)}</b></div>${last?`<div style="font-size:13px">${sg(rd(k.scarto-last.scarto))} dall’ultimo controllo (${esc(last.d)})</div>`:''}</div>
+<div class="c"><div class="r"><span><img class="ic" src="${ICON}" alt="">Bankroll + extra</span><b>${eur(k.ipo)}</b></div><div class="r s"><span>Movimenti extra</span><span>${sg(k.extra)}</span></div></div>
+<h2>Saldi attuali</h2>`+S.accounts.map((a,i)=>`<div class="r c"><label for="a${i}">${esc(a.n)}</label><span><span class="eu"><input class="v" id="a${i}" data-a="${i}" inputmode="decimal" autocomplete="off" value="${esc(T['a:'+a.n]||'')}">€</span></span></div>`).join('')
++field('bk',`<img class="ic" src="${ICON}" alt="">Bankroll`,S.bankroll)
++``+(S.ops.length?'':`<div class="r c"><label for="mk">📈 Valore investimenti oggi</label><span class="eu"><input class="v" id="mk" inputmode="decimal" autocomplete="off" value="${esc(T.mk||'')}">€</span></div>`)+`<p class="s">Una casella lasciata vuota usa l’ultimo valore salvato.</p><button class="p" id="chk">Salva controllo di oggi</button>`}
+if(tab==='add')h=`<h2>Nuovo movimento</h2><div class="c"><input id="md" placeholder="Descrizione" style="width:100%"><span class="eu" style="width:100%;margin-top:8px"><input id="mv" inputmode="decimal" autocomplete="off" style="flex:1">€</span><button class="p" id="out" style="background:var(--r)">− Uscita</button><button class="p" id="in">+ Entrata</button></div><p class="s">Gli spostamenti tra i tuoi conti non vanno segnati. Dopo un movimento aggiorna anche il saldo del conto in Home.</p>`;
+if(tab==='log'){
+const rows=sub==='checks'?S.checks.map((c,i)=>row(i,`<div>${esc(c.d)}<div class="s">reale ${eur(c.reale)} · atteso ${eur(c.ipo)}</div></div><b style="color:${col(c.scarto)}">${sg(c.scarto)}</b>`,det===i?detail(c):'')):S.moves.map((m,i)=>row(i,`<div>${esc(m.t)}<div class="s">${esc(m.d)}</div></div><b style="color:${col(m.v)};white-space:nowrap">${sg(m.v)}</b>`));
+h=`<div id="pane"><div class="seg"><button data-s="checks" aria-pressed="${sub==='checks'}">Controlli</button><button data-s="moves" aria-pressed="${sub==='moves'}">Movimenti</button></div>${rows.reverse().join('')||'<p class="s">Ancora niente qui.</p>'}</div>`}
+if(tab==='chart')h=chart();
+if(tab==='inv')h=titoli();
+if(tab==='home')h+=`<button class="p" id="exp">Esporta backup</button><label class="c r">Importa backup<input type="file" id="imp" accept=".json"></label>`;
+$('app').innerHTML=h}
+const row=(i,x,more='')=>`<div class="sw${sub==='moves'&&fresh===i?' new':''}" data-i="${i}"><button class="del" data-del="${i}">Elimina</button><div class="c r">${x}</div></div>${more}`;
+function detail(c){const inv=c.inv??S.invested,ex=c.extra,bk=c.bk??(ex===undefined?undefined:rd(c.ipo-ex));
+const l=(a,b,color)=>`<div class="r"><span>${a}</span><b${color?` style="color:${color}"`:''}>${b}</b></div>`;
+return `<div class="c" style="border:2px solid var(--g)">${l('💶 Soldi liquidi',eur(rd(c.reale-inv)))}${l('📈 Investimenti fissi (Revolut)',eur(inv))}${l('Budget reale',eur(c.reale),'var(--g)')+(c.tot===undefined?'':l('Profitto investimenti',sg(rd(c.tot-c.reale)),col(c.tot-c.reale))+l('Budget totale',eur(c.tot)))}<hr>${l(`<img class="ic" src="${ICON}" alt="">Bankroll`,bk===undefined?'non annotato':eur(bk))}${l('💰 Spese extra',ex===undefined?'non annotate':sg(ex),ex===undefined?'':col(ex))}${l('Atteso',eur(c.ipo))}${l('Scarto',sg(c.scarto),col(c.scarto))}</div>`}
+const MS=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+const when=d=>{const p=d.replace(/\./g,'').split(' ');return new Date(+p[2],MS.indexOf(p[1]),+p[0]).getTime()};
+function pts(){let p=S.checks.map(c=>({...c,t:when(c.d)})).sort((a,b)=>a.t-b.t);if(per==='m'){const m={};p.forEach(c=>{const d=new Date(c.t);m[d.getFullYear()*12+d.getMonth()]=c});p=Object.values(m)}return p}
+function chart(){const p=pts();let h=`<div class="seg"><button data-p="d" aria-pressed="${per==='d'}">Per controllo</button><button data-p="m" aria-pressed="${per==='m'}">Per mese</button></div>`;
+if(!p.length)return h+'<p class="s">Salva un controllo per vedere il grafico.</p>';
+p.forEach(c=>c.tot=c.tot??c.reale);const all=p.flatMap(c=>[c.reale,c.ipo,c.tot]),lo=Math.min(...all),hi=Math.max(...all),t0=p[0].t,t1=p[p.length-1].t;
+const X=c=>t1>t0?14+(c.t-t0)/(t1-t0)*332:180,Y=v=>hi>lo?210-(v-lo)/(hi-lo)*190:115;
+const line=(k,color,dash)=>`<polyline fill="none" stroke="${color}" stroke-width="2.5" stroke-dasharray="${dash}" points="${p.map(c=>X(c)+','+Y(c[k])).join(' ')}"/>`;
+const n=sel!==null&&p[sel]?sel:p.length-1,c=p[n];
+h+=`<div class="c"><div class="r s"><span>max ${eur(hi)}</span><span>min ${eur(lo)}</span></div><svg viewBox="0 0 360 225" role="img" aria-label="Andamento del budget">${line('tot','#3567b0','none')}${line('ipo','#c56a12','6 4')}${line('reale','#1f6b47','none')}<line x1="${X(c)}" x2="${X(c)}" y1="12" y2="218" stroke="#999"/>${p.map((q,i)=>`<circle cx="${X(q)}" cy="${Y(q.reale)}" r="${i===n?6:3.5}" fill="#1f6b47"/>`).join('')}</svg><div class="r s"><span>${esc(p[0].d)}</span><span>${esc(p[p.length-1].d)}</span></div><div class="s" style="text-align:center"><span style="color:#1f6b47">— reale</span> &nbsp; <span style="color:#c56a12">- - atteso</span> &nbsp; <span style="color:#3567b0">— con investimenti</span> · tocca il grafico</div></div>
+<div class="c"><b>${esc(c.d)}</b><div class="r"><span>Budget reale</span><b>${eur(c.reale)}</b></div><div class="r"><span>Con investimenti</span><span>${eur(c.tot)}</span></div><div class="r"><span>Atteso</span><span>${eur(c.ipo)}</span></div><div class="r"><span>Scarto</span><b style="color:${col(c.scarto)}">${sg(c.scarto)}</b></div>${n?`<div class="r"><span>Variazione</span><b style="color:${col(c.reale-p[n-1].reale)}">${sg(rd(c.reale-p[n-1].reale))}</b></div>`:''}</div>`;return h}
+document.addEventListener('click',e=>{const g=e.target.closest('svg');if(!g)return;const b=g.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*360,p=pts(),t0=p[0].t,t1=p[p.length-1].t;let best=1e9;p.forEach((c,i)=>{const d=Math.abs((t1>t0?14+(c.t-t0)/(t1-t0)*332:180)-x);if(d<best){best=d;sel=i}});render()});
+function remove(i){det=null;fresh=null;S[sub].splice(i,1);save()}
+let G=null;
+const slide=(el,x)=>el.style.transform=x?`translateX(${x}px)`:'';
+document.addEventListener('pointerdown',e=>{if((tab!=='log'&&tab!=='inv')||!e.target.closest('#pane'))return;const w=e.target.closest('.sw'),f=w&&w.querySelector('.c');G={x:e.clientX,y:e.clientY,w,f,open:f&&f.style.transform?-120:0,dx:0};if(!e.target.closest('.del'))document.querySelectorAll('.sw .c').forEach(o=>{if(o!==f)slide(o,0)})});
+document.addEventListener('pointermove',e=>{if(!G)return;G.dx=e.clientX-G.x;if(G.f&&Math.abs(G.dx)>Math.abs(e.clientY-G.y)&&Math.abs(G.dx)>8)slide(G.f,Math.min(0,G.open+G.dx))});
+document.addEventListener('pointerup',e=>{if(!G)return;const g=G;G=null;const dx=e.clientX-g.x;if(g.w){if(Math.abs(dx)<8){if(g.open)slide(g.f,0);else if(sub==='checks'&&!e.target.closest('.del')&&Math.abs(e.clientY-g.y)<8){det=det===+g.w.dataset.i?null:+g.w.dataset.i;setTimeout(render)}return}const x=g.open+dx;if(x<-g.w.offsetWidth*.65)remove(+g.w.dataset.i);else slide(g.f,x<-60?-120:0)}else if(tab==='log'&&Math.abs(dx)>60){sub=dx<0?'moves':'checks';render()}});
+document.addEventListener('pointercancel',()=>{if(G&&G.f)slide(G.f,G.open);G=null});
+function sure(b){if(b.dataset.ok)return true;b.dataset.ok=1;b.textContent='Elimina?';return false}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S)return;
+if(b.dataset.del){remove(+b.dataset.del)}else if(b.dataset.s){sub=b.dataset.s;render()}else if(b.dataset.p){per=b.dataset.p;sel=null;render()}else if(b.dataset.t){fresh=null;tab=b.dataset.t;render();scrollTo(0,0)}
+else if(b.dataset.da){if(sure(b)){S.accounts.splice(+b.dataset.da,1);save()}}
+else if(b.id==='na'){const n=$('nn').value.trim();if(n){S.accounts.push({n,v:0});save()}}
+else if(b.id==='buy'||b.id==='sell'){const q=num($('oq').value),v=num($('oe').value),k=$('os').value,d=$('od').value;if(!k||!d||!(q>0)||!(v>0)){say('Compila titolo, data, azioni e totale.');return}if(b.id==='sell'&&q>((port().h[k]||{}).q||0)+1e-9){say('Non hai abbastanza azioni registrate.');return}S.ops.push({s:k,date:d,q:b.id==='buy'?q:-q,eur:rd(v)});save()}
+else if(b.id==='exp'){const f=new File([JSON.stringify(S)],'bilancio-backup.json',{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}}
+else if(b.id==='chk'){const k=calc();S.checks.push({d:today(),reale:k.reale,ipo:k.ipo,scarto:k.scarto,extra:k.extra,inv:k.inv,bk:S.bankroll,tot:k.tot});T={};tab='log';sub='checks';save()}
+else if(b.id==='in'||b.id==='out'){const v=Math.abs(num($('mv').value));if(!v){say('Scrivi un importo valido.');return}S.moves.push({d:today(),t:$('md').value.trim()||'Senza nome',v:rd(b.id==='in'?v:-v)});tab='log';sub='moves';fresh=S.moves.length-1;say('');save();scrollTo(0,0)}});
+document.addEventListener('change',e=>{const i=e.target;if(!i.classList.contains('v'))return;const key=i.dataset.a?'a:'+S.accounts[+i.dataset.a].n:i.id;if(!i.value.trim()){delete T[key];return}const v=num(i.value);if(!isFinite(v)){say('Importo non valido.');return}
+T[key]=i.value;
+if(i.dataset.a)S.accounts[+i.dataset.a].v=rd(v);else if(i.id==='mk')S.market=rd(v);else S.bankroll=rd(v);setTimeout(save,150)});
+document.addEventListener('input',e=>{const i=e.target;if(i.id==='mv'||i.classList.contains('v'))i.value=i.value.replace(/[^\d.,]/g,'')});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(S&&tab==='home'&&!document.activeElement.matches('input'))render()},250));
+const EMPTY={invested:0,bankroll:0,base:0,accounts:[{n:'Soldi Liquidi',v:0}],moves:[],checks:[],ops:[]};
+document.addEventListener('change',async e=>{if(e.target.id!=='imp')return;try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.checks)||!Array.isArray(d.moves)||!Array.isArray(d.accounts))throw 0;S={ops:[],...d};save();say('Dati importati.')}catch(x){say('File non valido.')}});
+try{S={ops:[],...(JSON.parse(localStorage.getItem('bilancio'))||EMPTY)}}catch(e){S=structuredClone(EMPTY)}
+say('');$('nav').hidden=false;render();
+fetch('https://raw.githubusercontent.com/matteogiampaoletti246-hue/bilancio-app/main/prezzi.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{P=d;if(!document.activeElement.matches('input'))render()}).catch(()=>{});
+</script></body></html>
