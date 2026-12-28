@@ -1,0 +1,64 @@
+
+## https://query1.finance.yahoo.com/v8/finance/chart/EUNL.DE?range=1d&interval=1m 
+ 200 ACAO= null len 40290 cache public, max-age=10, stale-while-revalidate=20 
+ {"chart":{"result":[{"meta":{"currency":"EUR","symbol":"EUNL.DE","exchangeName":"GER","isCMEFuture":false,"fullExchangeName":"XETRA","instrumentType":"ETF","firstTradeDate":1253862000,"regularMarketTime":1798043746,"hasPrePostMarketData":false,"gmtoffset":3600,"timezone":"CET","exchangeTimezoneName"
+punti 506 2026-12-23T08:05:00.000Z 2026-12-23T16:30:00.000Z [
+  131.18499755859375,
+  131.1699981689453,
+  131.2050018310547,
+  131.24000549316406
+]
+
+## https://query1.finance.yahoo.com/v8/finance/chart/EUNL.DE?range=1d&interval=5m 
+ 200 ACAO= null len 10254 cache public, max-age=10, stale-while-revalidate=20 
+ {"chart":{"result":[{"meta":{"currency":"EUR","symbol":"EUNL.DE","exchangeName":"GER","isCMEFuture":false,"fullExchangeName":"XETRA","instrumentType":"ETF","firstTradeDate":1253862000,"regularMarketTime":1798043746,"hasPrePostMarketData":false,"gmtoffset":3600,"timezone":"CET","exchangeTimezoneName"
+punti 102 2026-12-23T08:05:00.000Z 2026-12-23T16:30:00.000Z [ 131.2100067138672, 131.25, 131.2050018310547, 131.24000549316406 ]
+
+## https://query1.finance.yahoo.com/v8/finance/chart/EUNL.DE?range=1mo&interval=60m 
+ 200 ACAO= null len 20494 cache public, max-age=10, stale-while-revalidate=20 
+ {"chart":{"result":[{"meta":{"currency":"EUR","symbol":"EUNL.DE","exchangeName":"GER","isCMEFuture":false,"fullExchangeName":"XETRA","instrumentType":"ETF","firstTradeDate":1253862000,"regularMarketTime":1798043746,"hasPrePostMarketData":false,"gmtoffset":3600,"timezone":"CET","exchangeTimezoneName"
+punti 199 2026-11-24T08:00:00.000Z 2026-12-23T16:30:00.000Z [
+  131.5800018310547,
+  131.19000244140625,
+  131.2050018310547,
+  131.24000549316406
+]
+
+## https://www.ls-tc.de/_rpc/json/.lstc/instrument/search/main?q=IE00B4L5Y983&localeId=2 
+ 200 ACAO= null len 256 cache max-age=3600 
+ [{"id":44039,"displayname":"ISHSIII-CORE MSCI WLD DLA","isin":"IE00B4L5Y983","wkn":"A0RPWH","categoryid":2,"productcount":0,"alias":"","categorysort":0,"instrumentId":44039,"categorySymbol":"ETF","categoryName":"ETF","url":44039,"link":"\/de\/etf\/44039"}]
+
+## https://www.ls-tc.de/_rpc/json/instrument/chart/dataForInstrument?container=chart1&instrumentId=44039&marketId=1&quotetype=mid&series=intraday,history,flags&type=&localeId=2 
+ 200 ACAO= null len 117144 cache max-age=60 
+ {"info":{"isin":"IE00B4L5Y983","chartType":"default","textMaxValue":"Hoch","textMinValue":"Tief","plotlines":[{"label":"Vortag 130,673","value":130.6725,"align":"left","y":8,"id":"previousDay","color"
+intraday 947 [[1798009500000,130.685],[1798009560000,130.7]] [[1798066620000,132.1525],[1798066680000,132.16],[1798066740000,132.1475]]
+history 4017 [[1407801600000,30.384],[1407888000000,30.586]] [[1797897600000,130.6725],[1797984000000,131.845],[1798063199000,132.1475]]
+
+## https://www.ls-tc.de/_rpc/json/.lstc/instrument/search/main?q=IE00BKM4GZ66&localeId=2 
+ 200 ACAO= null len 256 cache max-age=3600 
+ [{"id":49598,"displayname":"IS C.MSCI EMIMI U.ETF DLA","isin":"IE00BKM4GZ66","wkn":"A111X9","categoryid":2,"productcount":0,"alias":"","categorysort":0,"instrumentId":49598,"categorySymbol":"ETF","categoryName":"ETF","url":49598,"link":"\/de\/etf\/49598"}]
+
+## https://www.ls-tc.de/_rpc/json/instrument/chart/dataForInstrument?container=chart1&instrumentId=49598&marketId=1&quotetype=mid&series=intraday,history,flags&type=&localeId=2 
+ 200 ACAO= null len 113518 cache max-age=60 
+ {"info":{"isin":"IE00BKM4GZ66","chartType":"default","textMaxValue":"Hoch","textMinValue":"Tief","plotlines":[{"label":"Vortag 44,228","value":44.228,"align":"left","y":8,"id":"previousDay","color":"#
+intraday 834 [[1798009380000,43.918],[1798009440000,43.924]] [[1798066380000,44.4905],[1798066560000,44.4905],[1798066740000,44.4905]]
+history 4021 [[1403049600000,18.61],[1403136000000,18.66]] [[1797897600000,44.228],[1797984000000,44.4905],[1798063154000,44.4905]]
+
+## https://www.ls-tc.de/_rpc/json/.lstc/instrument/search/main?q=IE00BP3QZB59&localeId=2 
+ 200 ACAO= null len 268 cache max-age=3600 
+ [{"id":154155,"displayname":"MSCI WORLD VALUE FACTOR UCITS ETF","isin":"IE00BP3QZB59","wkn":"A12ATG","categoryid":2,"productcount":0,"alias":"","categorysort":0,"instrumentId":154155,"categorySymbol":"ETF","categoryName":"ETF","url":154155,"link":"\/de\/etf\/154155"}]
+
+## https://www.ls-tc.de/_rpc/json/instrument/chart/dataForInstrument?container=chart1&instrumentId=154155&marketId=1&quotetype=mid&series=intraday,history,flags&type=&localeId=2 
+ 200 ACAO= null len 111901 cache max-age=60 
+ {"info":{"isin":"IE00BP3QZB59","chartType":"default","textMaxValue":"Hoch","textMinValue":"Tief","plotlines":[{"label":"Vortag 70,270","value":70.27,"align":"left","y":8,"id":"previousDay","color":"#3
+intraday 913 [[1798009380000,70.23],[1798009440000,70.235]] [[1798066620000,70.905],[1798066680000,70.91],[1798066740000,70.9]]
+history 3933 [[1412812800000,19.081],[1412899200000,18.86]] [[1797811200000,70.175],[1797897600000,70.27],[1798063176000,70.9]]
+
+## https://www.justetf.com/api/etfs/IE00B4L5Y983/quote?currency=EUR&locale=en 
+ 200 ACAO= null len 383 cache no-cache, no-store, max-age=0, must-revalidate 
+ {"latestQuote":{"raw":131.75,"localized":"131.75"},"latestQuoteDate":"2026-12-25","previousQuote":{"raw":132.41,"localized":"132.41"},"previousQuoteDate":"2026-12-24","dtdPrc":{"raw":-0.50,"localized":"-0.50"},"dtdAmt":{"raw":-0.66,"localized":"-0.66"},"quoteTradingVenue":"XETRA","quoteLowHigh":{"low":{"raw":107.06,"localized":"107.06"},"high":{"raw":132.41,"localized":"132.41"}}}
+
+## https://raw.githubusercontent.com/matteogiampaoletti246-hue/bilancio-app/main/version.txt 
+ 200 ACAO= * len 3 cache max-age=300 
+ 13
+
