@@ -180,7 +180,10 @@ try{S={ops:[],...(JSON.parse(localStorage.getItem('bilancio'))||EMPTY)}}catch(e)
 S.accounts.forEach(a=>{if(a.n==='Soldi Liquidi')a.n='Liquidità'});
 say('');$('nav').hidden=false;render();
 const aggiorna=()=>fetch('https://raw.githubusercontent.com/matteogiampaoletti246-hue/bilancio-app/main/prezzi.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{P=d;if(!document.activeElement.matches('input'))render()}).catch(()=>{});
-const V='3';
-const versione=()=>{if(location.protocol!=='file:')fetch('index.html?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const n=(t.match(/const V='(\d+)'/)||[])[1];if(n&&n!==V&&tab==='home'&&location.search!=='?v='+n&&!document.activeElement.matches('input'))location.replace('?v='+n)}).catch(()=>{})};
-aggiorna();versione();document.addEventListener('visibilitychange',()=>{if(!document.hidden){aggiorna();versione()}});
+const V='4';
+// Aggiornamento automatico: controlla ogni 5 secondi mentre l'app è aperta e ricarica da sola, restando nella stessa schermata
+function versione(){if(location.protocol==='file:'||document.hidden)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const n=t.trim();if(!/^\d+$/.test(n)||n===V||location.search==='?v='+n||tab==='add'||G||scrub||document.activeElement.matches('input,select'))return;try{sessionStorage.setItem('posto',JSON.stringify([tab,sub,scrollY]))}catch(e){}location.replace('?v='+n)}).catch(()=>{})}
+try{const x=JSON.parse(sessionStorage.getItem('posto'));sessionStorage.removeItem('posto');if(x){[tab,sub]=x;render();scrollTo(0,x[2])}}catch(e){}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+aggiorna();versione();setInterval(versione,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){aggiorna();versione()}});
 </script></body></html>
