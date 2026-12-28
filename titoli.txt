@@ -1,2 +1,4 @@
-# Un simbolo Yahoo Finance per riga (es. AAPL, ENI.MI, VWCE.DE)
-AAPL
+# Un simbolo Yahoo Finance per riga
+EUNL.DE
+IS3N.DE
+IS3S.DE
