@@ -1,6 +1,6 @@
 name: Prezzi
 on:
-  schedule: [{cron: '17 7-21/2 * * 1-5'}]
+  schedule: [{cron: '7,37 6-21 * * 1-5'}]
   workflow_dispatch:
   push:
     paths: [titoli.txt, prezzi.py, .github/workflows/prezzi.yml]

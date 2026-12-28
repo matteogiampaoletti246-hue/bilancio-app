@@ -68,7 +68,8 @@ const rows=sub==='checks'?S.checks.map((c,i)=>row(i,`<div>${esc(c.d)}<div class=
 h=`<div id="pane"><div class="seg"><button data-s="checks" aria-pressed="${sub==='checks'}">Controlli</button><button data-s="moves" aria-pressed="${sub==='moves'}">Movimenti</button></div>${rows.reverse().join('')||'<p class="s">Ancora niente qui.</p>'}</div>`}
 if(tab==='chart')h=chart();
 if(tab==='inv')h=titoli();
-if(tab==='home')h+=`<button class="p" id="exp">Esporta backup</button><label class="p imp">Importa backup<input type="file" id="imp" accept=".json" hidden></label>`;
+if(tab==='home'&&!S.hold&&!S.checks.length)h+=`<label class="p imp">Importa backup<input type="file" id="imp" accept=".json" hidden></label>`;
+if(tab==='inv'){const d=Object.values(P).flatMap(x=>Object.keys(x.g)).sort().pop();h+=`<p class="s">${d?'Ultimo prezzo di mercato: '+d.split('-').reverse().join('/'):'Prezzi non disponibili'}</p><button id="exp" class="s" style="width:100%">Salva una copia di sicurezza</button>`}
 $('app').innerHTML=h}
 const row=(i,x,more='')=>`<div class="sw${sub==='moves'&&fresh===i?' new':''}" data-i="${i}"><button class="del" data-del="${i}">Elimina</button><div class="c r">${x}</div></div>${more}`;
 function detail(c){const inv=c.inv??S.invested,ex=c.extra,bk=c.bk??(ex===undefined?undefined:rd(c.ipo-ex));
@@ -111,5 +112,6 @@ const EMPTY={invested:0,bankroll:0,base:0,accounts:[{n:'Soldi Liquidi',v:0}],mov
 document.addEventListener('change',async e=>{if(e.target.id!=='imp')return;try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.checks)||!Array.isArray(d.moves)||!Array.isArray(d.accounts))throw 0;S={ops:[],...d};save();say('Dati importati correttamente ✓');scrollTo(0,0)}catch(x){say('File non valido.')}});
 try{S={ops:[],...(JSON.parse(localStorage.getItem('bilancio'))||EMPTY)}}catch(e){S=structuredClone(EMPTY)}
 say('');$('nav').hidden=false;render();
-fetch('https://raw.githubusercontent.com/matteogiampaoletti246-hue/bilancio-app/main/prezzi.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{P=d;if(!document.activeElement.matches('input'))render()}).catch(()=>{});
+const aggiorna=()=>fetch('https://raw.githubusercontent.com/matteogiampaoletti246-hue/bilancio-app/main/prezzi.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{P=d;if(!document.activeElement.matches('input'))render()}).catch(()=>{});
+aggiorna();document.addEventListener('visibilitychange',()=>{if(!document.hidden)aggiorna()});
 </script></body></html>
