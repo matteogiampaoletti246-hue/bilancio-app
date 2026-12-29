@@ -80,6 +80,7 @@ def robo(vecchio):
             v=x
         return v
     rif=vecchio.get('rif') or {k:a(sorted(g+i) if i[0][0]<=RIF else g,RIF) for k,(g,i) in serie.items()}
+    dbg={k:[rif[k],g[0][1],a(g,1779314400),min(x for _,x in g),max(x for _,x in g)] for k,(g,i) in serie.items()}
     tot=sum(PANIERE.values())+CASSA
     val=lambda pr:round(VALORE*(CASSA+sum(w*pr[k]/rif[k] for k,w in PANIERE.items()))/tot,4)
     gg={k:{giorno(t):x for t,x in g} for k,(g,i) in serie.items()};ultimo={};g={}
@@ -93,7 +94,7 @@ def robo(vecchio):
     t=sorted(punti);fine=giorno(t[-1])
     i=[[a_,punti[a_]] for n,a_ in enumerate(t) if giorno(a_)==fine or a_%3600==0 or giorno(t[n+1])!=giorno(a_)]
     g[fine]=punti[t[-1]]
-    return {'v':3,'n':'Robo advisor','g':g,'i':i,'rif':rif,'s':nomi}
+    return {'v':3,'n':'Robo advisor','g':g,'i':i,'rif':rif,'s':nomi,'dbg':dbg}
 try: out['ROBO']=robo(vecchi.get('ROBO',{}))
 except Exception as e:
     print('robo',e);errors+=1
