@@ -310,10 +310,10 @@ else if(k==='s'){if(giro.length)giro.forEach(o=>o.ok=x===1);else prima.ok=x===1;
 else{const c=k==='m'?{m:true}:{q:x};if(gr.length)gr.forEach(o=>Object.assign(o,c));else Object.assign(prima,c)}}
 return out}
 // quanto cambia il conto: + mi deve, - gli devo; null se manca l'importo.
-// Bet365 è il profilo dell'amico con cui gioco di più: lì le giocate sono sempre sue a me, su tutta la puntata, se la nota non indica altri
+// Bet365 è il profilo dell'amico con cui gioco di più: lì le giocate sono sempre degli amici a me: sue su tutta la puntata, oppure divise tra i nomi nella nota (se gli importi non tornano non le conto)
 function quote(g){const[, , ,mise,quota,esito,,sito,cat,nota]=g;let L=leggiNota(nota);
 if(sito===B365){if(!AMICI.length)return[];const altri=L.filter(o=>o.m),somma=L.reduce((a,o)=>a+(o.v||0),0);
-if(altri.length)L=altri;else if(L.length>1&&Math.abs(somma-mise)<.01)L.forEach(o=>o.m=true);else L=[{n:AMICI[0][0],v:mise,q:0,m:true,ok:L.some(o=>o.ok)}]}
+if(altri.length>1||L.length>1){const ok=altri.length===L.length||Math.abs(somma-mise)<.01;L.forEach(o=>{o.m=true;if(!ok)o.v=null})}else if(L.length&&L[0].n!==AMICI[0][0])L[0].m=true;else L=[{n:AMICI[0][0],v:mise,q:0,m:true,ok:L.some(o=>o.ok)}]}
 else if(!L.length){const n=amico(cat);if(!n)return[];L=[{n,v:null}]}
 return L.filter(o=>!o.ok).map(o=>{const v=o.v===null&&o.m&&L.length===1?mise:o.v,q=o.q||quota;return{n:o.n,g,v,q,m:o.m,x:v===null?null:esito===1?rd((o.m?1:-1)*v*(q-1)):esito===2?rd((o.m?-1:1)*v):0}})}
 function conti(){trovaAmici();const da=S.dal?new Date(S.dal+'T00:00').getTime():Infinity,out={};AMICI.forEach(a=>out[a[0]]={L:[],no:0});
@@ -502,7 +502,7 @@ const aperto=()=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'
 function dalVivo(){if(document.hidden||performance.now()-ultimaV<55000||(vivi&&!aperto()))return;ultimaV=performance.now();fetch(SERV).then(r=>r.ok?r.json():null).then(d=>{if(!d||JSON.stringify(d)===JSON.stringify(vivi))return;vivi=d;unisci();ridisegna()}).catch(()=>{})}
 dalVivo();setInterval(dalVivo,60000);document.addEventListener('visibilitychange',dalVivo);
 leggiBa();setInterval(leggiBa,60000);document.addEventListener('visibilitychange',leggiBa);
-const V='37';
+const V='38';
 // Aggiornamento automatico: controlla ogni 5 secondi mentre l'app è aperta e ricarica da sola, restando nella stessa schermata
 function versione(){if(location.protocol==='file:'||document.hidden)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const n=t.trim();if(!/^\d+$/.test(n)||n===V||location.search==='?v='+n||tab==='add'||G||D||scrub||document.activeElement.matches('input,select'))return;try{sessionStorage.setItem('posto',JSON.stringify([tab,sub,scrollY]))}catch(e){}location.replace('?v='+n)}).catch(()=>{})}
 try{const x=JSON.parse(sessionStorage.getItem('posto'));sessionStorage.removeItem('posto');if(x){[tab,sub]=x;render();scrollTo(0,x[2])}}catch(e){}
