@@ -60,5 +60,43 @@ for s in syms:
         out[s]={'v':3,'i':i,'n':m.get('shortName',s),'g':g}
     except Exception as e:
         print(s,e);errors+=1
+# Robo advisor: paniere dei suoi ETF (pesi di Revolut, 29 dicembre) agganciato al valore letto quel giorno: diventa un'unica serie "ROBO"
+PANIERE={'LYP5':29.9,'LYMS':20.22,'WELK':11.21,'LEMA':10.97,'XDWI':8.15,'PRAJ':4.94,'LYP6':4.84,'EMXC':2.92,'LKOR':2.2,'LYTR':1.72,'UBUD':1.34,'HNDX':.77}
+CASSA,VALORE,RIF=.81,20.85,1798535940 # 29/12/2026 10:19
+def robo(vecchio):
+    serie={};nomi=vecchio.get('s',{})
+    for k in PANIERE:
+        for suf in ([nomi[k][len(k):]] if k in nomi else ['.DE','.PA','.MI','.AS']):
+            try:
+                m,g=yahoo(k+suf,'1y','1d')
+                if m.get('currency')!='EUR' or len(g)<100:continue
+                serie[k]=(g,yahoo(k+suf,'1mo','30m')[1]);nomi[k]=k+suf;break
+            except Exception as e:print(k+suf,e)
+        if k not in serie:raise RuntimeError('prezzo mancante: '+k)
+    def a(p,t):
+        v=p[0][1]
+        for q,x in p:
+            if q>t:break
+            v=x
+        return v
+    rif=vecchio.get('rif') or {k:a(sorted(g+i) if i[0][0]<=RIF else g,RIF) for k,(g,i) in serie.items()}
+    tot=sum(PANIERE.values())+CASSA
+    val=lambda pr:round(VALORE*(CASSA+sum(w*pr[k]/rif[k] for k,w in PANIERE.items()))/tot,4)
+    gg={k:{giorno(t):x for t,x in g} for k,(g,i) in serie.items()};ultimo={};g={}
+    for d in sorted(set().union(*gg.values())):
+        ultimo.update({k:gg[k][d] for k in gg if d in gg[k]})
+        if d>='2026-05-18' and len(ultimo)==len(PANIERE):g[d]=val(ultimo)
+    ii={k:dict(i) for k,(g_,i) in serie.items()};ultimo={};punti={}
+    for t in sorted(set().union(*ii.values())):
+        ultimo.update({k:ii[k][t] for k in ii if t in ii[k]})
+        if len(ultimo)==len(PANIERE):punti[t]=val(ultimo)
+    t=sorted(punti);fine=giorno(t[-1])
+    i=[[a_,punti[a_]] for n,a_ in enumerate(t) if giorno(a_)==fine or a_%3600==0 or giorno(t[n+1])!=giorno(a_)]
+    g[fine]=punti[t[-1]]
+    return {'v':3,'n':'Robo advisor','g':g,'i':i,'rif':rif,'s':nomi}
+try: out['ROBO']=robo(vecchi.get('ROBO',{}))
+except Exception as e:
+    print('robo',e);errors+=1
+    if 'ROBO' in vecchi:out['ROBO']=vecchi['ROBO']
 json.dump(out,open('prezzi.json','w'),separators=(',',':'))
 if errors: raise SystemExit(1)
