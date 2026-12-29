@@ -63,6 +63,15 @@ for s in syms:
 # Robo advisor: paniere dei suoi ETF (pesi di Revolut, 29 dicembre) agganciato al valore letto quel giorno: diventa un'unica serie "ROBO"
 PANIERE={'LYP5':29.9,'LYMS':20.22,'WELK':11.21,'LEMA':10.97,'XDWI':8.15,'PRAJ':4.94,'LYP6':4.84,'EMXC':2.92,'LKOR':2.2,'LYTR':1.72,'UBUD':1.34,'HNDX':.77}
 CASSA,VALORE,RIF=.81,20.85,1798535940 # 29/12/2026 10:19
+# un frazionamento (es. LYP5 1:100) lascia in Yahoo i prezzi vecchi non corretti: si riportano alla scala di oggi
+def senza_split(p):
+    f=1;out=[];dopo=None
+    for t,x in reversed(p):
+        if dopo:
+            r=x*f/dopo
+            if r>3 or r<1/3:f*=1/round(r) if r>1 else round(1/r)
+        dopo=x*f;out.append((t,dopo))
+    return out[::-1]
 def robo(vecchio):
     serie={};nomi=vecchio.get('s',{})
     for k in PANIERE:
@@ -70,7 +79,7 @@ def robo(vecchio):
             try:
                 m,g=yahoo(k+suf,'1y','1d')
                 if m.get('currency')!='EUR' or len(g)<100:continue
-                serie[k]=(g,yahoo(k+suf,'1mo','30m')[1]);nomi[k]=k+suf;break
+                serie[k]=(senza_split(g),senza_split(yahoo(k+suf,'1mo','30m')[1]));nomi[k]=k+suf;break
             except Exception as e:print(k+suf,e)
         if k not in serie:raise RuntimeError('prezzo mancante: '+k)
     def a(p,t):
@@ -79,8 +88,7 @@ def robo(vecchio):
             if q>t:break
             v=x
         return v
-    rif=vecchio.get('rif') or {k:a(sorted(g+i) if i[0][0]<=RIF else g,RIF) for k,(g,i) in serie.items()}
-    dbg={k:[rif[k],g[0][1],a(g,1779314400),min(x for _,x in g),max(x for _,x in g)] for k,(g,i) in serie.items()}
+    rif=(vecchio.get('rif') if 'dbg' not in vecchio else None) or {k:a(sorted(g+i) if i[0][0]<=RIF else g,RIF) for k,(g,i) in serie.items()}
     tot=sum(PANIERE.values())+CASSA
     val=lambda pr:round(VALORE*(CASSA+sum(w*pr[k]/rif[k] for k,w in PANIERE.items()))/tot,4)
     gg={k:{giorno(t):x for t,x in g} for k,(g,i) in serie.items()};ultimo={};g={}
@@ -94,7 +102,7 @@ def robo(vecchio):
     t=sorted(punti);fine=giorno(t[-1])
     i=[[a_,punti[a_]] for n,a_ in enumerate(t) if giorno(a_)==fine or a_%3600==0 or giorno(t[n+1])!=giorno(a_)]
     g[fine]=punti[t[-1]]
-    return {'v':3,'n':'Robo advisor','g':g,'i':i,'rif':rif,'s':nomi,'dbg':dbg}
+    return {'v':3,'n':'Robo advisor','g':g,'i':i,'rif':rif,'s':nomi}
 try: out['ROBO']=robo(vecchi.get('ROBO',{}))
 except Exception as e:
     print('robo',e);errors+=1
