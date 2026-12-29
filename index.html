@@ -299,16 +299,23 @@ const amico=t=>{const w=String(t).toLowerCase();return(AMICI.find(a=>a[2]===w)||
 function trovaAmici(){if(daGio===GIO)return;daGio=GIO;const note=GIO.map(g=>parole(String(g[9]).toLowerCase())),N=new Map();
 [...new Set(GIO.map(g=>g[8]).filter(Boolean))].forEach(c=>{const w=parole(c.toLowerCase())[0],n=note.filter(x=>x.includes(w)).length;if(n)N.set(c,[w,n])});
 AMICI=[...N].sort((a,b)=>b[1][1]-a[1][1]).map(([c,[w]],i)=>[c,TINTA[i%TINTA.length],w])}
-// "Tizio e Caio 10€, Sempronio 20€" (a testa) o "10€ Tizio 20€ Caio"; "già mandati" = già saldata
-function leggiNota(nota){const t=String(nota).toLowerCase(),eu=/\d\s*(€|euro)/.test(t),K=[];
-for(const m of t.matchAll(/(non\s+mandat\w*)|(mandat\w*)|([a-zà-ú]+)|(\d+(?:[.,]\d+)?)\s*(€|euro)?/g)){if(m[3]&&!amico(m[3]))continue;if(m[1])K.push(['s',0]);else if(m[2])K.push(['s',1]);else if(m[3])K.push(['n',amico(m[3])]);else if(!eu||m[5])K.push(['v',+m[4].replace(',','.')])}
-const primo=K.find(k=>k[0]!=='s'),davanti=primo&&primo[0]==='v',out=[];let v=null,att=[],giro=[],poi=null;
-for(const[k,x]of K){if(k==='n'){const o={n:x,v:davanti?v:null,ok:poi===1};out.push(o);att.push(o);giro.push(o)}else if(k==='v'){v=x;if(!davanti){att.forEach(o=>o.v=x);att=[]}}else{if(giro.length)giro.forEach(o=>o.ok=x===1);else poi=x;giro=[]}}
+// "Tizio e Caio 10€, Sempronio 20€" (a testa) o "10€ Tizio 20€ Caio"; "a me" = l'ha giocata lui a me;
+// "quota 1,80" = la sua quota è diversa; "già mandati" = già saldata
+function leggiNota(nota){const t=String(nota).toLowerCase().replace(/(€|euro)\s*(?:a|x|@)\s*(\d+[.,]\d+)(?!\s*(?:€|euro|\d))/g,'$1 quota $2'),eu=/\d\s*(€|euro)/.test(t),K=[];
+for(const m of t.matchAll(/(non\s+mandat\w*)|(mandat\w*)|(?:^|[^a-zà-ú])((?:a|per)\s+me)(?![a-zà-ú])|(?:quota|@)\s*(\d+(?:[.,]\d+)?)|([a-zà-ú]+)|(\d+(?:[.,]\d+)?)\s*(€|euro)?/g)){if(m[1])K.push(['s',0]);else if(m[2])K.push(['s',1]);else if(m[3])K.push(['m']);else if(m[4])K.push(['q',+m[4].replace(',','.')]);else if(m[5]){const n=amico(m[5]);if(n)K.push(['n',n])}else if(!eu||m[7])K.push(['v',+m[6].replace(',','.')])}
+const primo=K.find(k=>k[0]==='n'||k[0]==='v'),davanti=primo&&primo[0]==='v',out=[];let v=null,gr=[],pieno=false,giro=[],prima={};
+for(const[k,x]of K){if(k==='n'){if(pieno){gr=[];pieno=false}const o={n:x,v:davanti?v:null,q:0,m:false,ok:false,...prima};out.push(o);gr.push(o);giro.push(o)}
+else if(k==='v'){v=x;if(davanti){gr=[];prima={}}else{gr.forEach(o=>o.v=x);pieno=true}}
+else if(k==='s'){if(giro.length)giro.forEach(o=>o.ok=x===1);else prima.ok=x===1;giro=[]}
+else{const c=k==='m'?{m:true}:{q:x};if(gr.length)gr.forEach(o=>Object.assign(o,c));else Object.assign(prima,c)}}
 return out}
-// quanto cambia il conto: + mi deve, - gli devo; null se manca l'importo
-function quote(g){const[, , ,mise,q,esito,,sito,cat,nota]=g,b=sito===B365;let L=leggiNota(nota);if(!L.length){const n=amico(cat);if(!n)return[];L=[{n,v:null}]}
-const strana=/giocat\w*\s+a\s+me/i.test(nota);
-return L.filter(o=>!o.ok).map(o=>{const v=b&&L.length===1?mise:o.v;return{n:o.n,g,v,x:strana||v===null?null:esito===1?rd((b?1:-1)*v*(q-1)):esito===2?rd((b?-1:1)*v):0}})}
+// quanto cambia il conto: + mi deve, - gli devo; null se manca l'importo.
+// Bet365 è il profilo dell'amico con cui gioco di più: lì le giocate sono sempre sue a me, su tutta la puntata, se la nota non indica altri
+function quote(g){const[, , ,mise,quota,esito,,sito,cat,nota]=g;let L=leggiNota(nota);
+if(sito===B365){if(!AMICI.length)return[];const altri=L.filter(o=>o.m),somma=L.reduce((a,o)=>a+(o.v||0),0);
+if(altri.length)L=altri;else if(L.length>1&&Math.abs(somma-mise)<.01)L.forEach(o=>o.m=true);else L=[{n:AMICI[0][0],v:mise,q:0,m:true,ok:L.some(o=>o.ok)}]}
+else if(!L.length){const n=amico(cat);if(!n)return[];L=[{n,v:null}]}
+return L.filter(o=>!o.ok).map(o=>{const v=o.v===null&&o.m&&L.length===1?mise:o.v,q=o.q||quota;return{n:o.n,g,v,q,m:o.m,x:v===null?null:esito===1?rd((o.m?1:-1)*v*(q-1)):esito===2?rd((o.m?-1:1)*v):0}})}
 function conti(){trovaAmici();const da=S.dal?new Date(S.dal+'T00:00').getTime():Infinity,out={};AMICI.forEach(a=>out[a[0]]={L:[],no:0});
 GIO.forEach(g=>{if(g[1]*1000<da)return;quote(g).forEach(o=>{const c=out[o.n],s=(S.sal||{})[o.n];if(s&&s.ids.includes(g[0]))return;if(o.x===null)c.no++;else if(g[5]===1||g[5]===2)c.L.push(o)})});
 for(const n in out)out[n].x=rd(out[n].L.reduce((a,o)=>a+o.x,0));return out}
@@ -325,7 +332,7 @@ return`<div class="seg mesi im2">${K.map(c=>`<button data-mb="${c}" aria-pressed
 function amiciBa(){let h='<h2>Conti con gli amici</h2>';
 if(!S.dal||modDal)return h+`<div class="c"><b>Da che giorno contiamo?</b><div class="s">Il primo giorno che non avete ancora saldato. Le giocate precedenti non contano.</div><div class="r" style="margin-top:8px"><label for="dal0">Giorno</label><input id="dal0" type="date" max="${iso(Date.now())}" value="${esc(T.dal0??(S.dal||''))}"></div><button class="p" id="dalok">Inizia a contare</button></div>`;
 const C=conti();let no=0;h+='<div class="c" style="padding:4px 18px">'+AMICI.map(([n,c])=>{const a=C[n],s=(S.sal||{})[n],ap=apAm===n,L=a.L;no+=a.no;
-return`<div class="am"><div class="r"><div class="nm"><span class="av" style="color:${c};background:${c}26;border:1px solid ${c}66">${n[0]}</span><div><b>${n}</b><div class="s">${L.length?(a.x>0?'ti deve':a.x<0?'gli devi':'siete pari')+' · '+L.length+(L.length>1?' giocate':' giocata'):s&&s.d?'saldato il '+esc(s.d):'niente da saldare'}</div></div></div><b style="color:${a.x?col(a.x):'inherit'}">${sg(a.x)}</b></div>${L.length?`<div class="r" style="margin-top:10px"><button class="pil" data-vg="${n}" aria-expanded="${ap}">${ap?'Chiudi':'Vedi giocate ›'}</button><button class="pil" data-sal="${n}">✓ Saldato</button></div>`:s&&s.u?`<div style="margin-top:10px"><button class="pil" data-ansal="${n}">Annulla saldato</button></div>`:''}${ap&&L.length?`<div style="margin-top:10px">${[...L].reverse().map(o=>`<div class="r gio"><span><div>${esc(o.g[2])}</div><div class="s">${new Date(o.g[1]*1000).toLocaleDateString('it-IT',{day:'numeric',month:'short'})} · ${o.g[7]===B365?'Bet365':'altro sito'} · ${o.g[5]===1?'vinta':'persa'} · ${eur(o.v)} a ${String(o.g[4]).replace('.',',')}</div></span><b style="color:${col(o.x)}">${sg(o.x)}</b></div>`).join('')}</div>`:''}</div>`}).join('')+'</div>';
+return`<div class="am"><div class="r"><div class="nm"><span class="av" style="color:${c};background:${c}26;border:1px solid ${c}66">${n[0]}</span><div><b>${n}</b><div class="s">${L.length?(a.x>0?'ti deve':a.x<0?'gli devi':'siete pari')+' · '+L.length+(L.length>1?' giocate':' giocata'):s&&s.d?'saldato il '+esc(s.d):'niente da saldare'}</div></div></div><b style="color:${a.x?col(a.x):'inherit'}">${sg(a.x)}</b></div>${L.length?`<div class="r" style="margin-top:10px"><button class="pil" data-vg="${n}" aria-expanded="${ap}">${ap?'Chiudi':'Vedi giocate ›'}</button><button class="pil" data-sal="${n}">✓ Saldato</button></div>`:s&&s.u?`<div style="margin-top:10px"><button class="pil" data-ansal="${n}">Annulla saldato</button></div>`:''}${ap&&L.length?`<div style="margin-top:10px">${[...L].reverse().map(o=>`<div class="r gio"><span><div>${esc(o.g[2])}</div><div class="s">${new Date(o.g[1]*1000).toLocaleDateString('it-IT',{day:'numeric',month:'short'})} · ${o.m?'giocata a te':'giocata da te'} · ${o.g[5]===1?'vinta':'persa'} · ${eur(o.v)} a ${String(o.q).replace('.',',')}</div></span><b style="color:${col(o.x)}">${sg(o.x)}</b></div>`).join('')}</div>`:''}</div>`}).join('')+'</div>';
 if(no)h+=`<p class="s" style="text-align:center">${no===1?'1 giocata ha un nome ma non un importo chiaro: non è contata.':no+' giocate hanno un nome ma non un importo chiaro: non sono contate.'}</p>`;
 return h+`<button class="ini" data-dal="1">Conto dal ${giorno(new Date(S.dal+'T12:00'))} · cambia</button>`}
 function paginaBa(){CUR=null;if(!S.ba)return`<div class="s" id="lab">Bankroll</div><div class="big" id="val">${money(S.bankroll)}</div><p class="s">Attiva la lettura automatica per vedere grafico, conti e mesi.</p>${moduloBa()}`;
@@ -495,7 +502,7 @@ const aperto=()=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'
 function dalVivo(){if(document.hidden||performance.now()-ultimaV<55000||(vivi&&!aperto()))return;ultimaV=performance.now();fetch(SERV).then(r=>r.ok?r.json():null).then(d=>{if(!d||JSON.stringify(d)===JSON.stringify(vivi))return;vivi=d;unisci();ridisegna()}).catch(()=>{})}
 dalVivo();setInterval(dalVivo,60000);document.addEventListener('visibilitychange',dalVivo);
 leggiBa();setInterval(leggiBa,60000);document.addEventListener('visibilitychange',leggiBa);
-const V='36';
+const V='37';
 // Aggiornamento automatico: controlla ogni 5 secondi mentre l'app è aperta e ricarica da sola, restando nella stessa schermata
 function versione(){if(location.protocol==='file:'||document.hidden)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const n=t.trim();if(!/^\d+$/.test(n)||n===V||location.search==='?v='+n||tab==='add'||G||D||scrub||document.activeElement.matches('input,select'))return;try{sessionStorage.setItem('posto',JSON.stringify([tab,sub,scrollY]))}catch(e){}location.replace('?v='+n)}).catch(()=>{})}
 try{const x=JSON.parse(sessionStorage.getItem('posto'));sessionStorage.removeItem('posto');if(x){[tab,sub]=x;render();scrollTo(0,x[2])}}catch(e){}
