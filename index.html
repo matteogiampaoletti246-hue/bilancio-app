@@ -81,16 +81,17 @@ I_REND=vetro('#6fe3f5','M18 6L6 18M7.500 5.500a2 2 0 100 4 2 2 0 000-4zM16.500 1
 I_TOT=vetro('#e8ecf5','M12 4c4 0 7 1.200 7 2.800S16 9.600 12 9.600 5 8.400 5 6.800 8 4 12 4zM5 6.800V12c0 1.600 3 2.800 7 2.800s7-1.200 7-2.800V6.800M5 12v5c0 1.600 3 2.800 7 2.800s7-1.200 7-2.800v-5'),
 I_SPESE=vetro('#ff8a7a','M6 3.500h12V20l-2-1.500-2 1.500-2-1.500-2 1.500-2-1.500L6 20zM9 8h6M9 12h6');
 const START='2026-12-28';
-function port(){const h={};let added=0,real=0;(S.hold||[]).forEach(x=>h[x.s]={q:x.q,cost:x.c,base:true,p:x.p,f:x.f||1});[...S.ops].sort((a,b)=>a.date.localeCompare(b.date)).forEach(o=>{const p=h[o.s]||(h[o.s]={q:0,cost:0});const nuovo=o.date>START;
+const ROBO=20.85; // valore del robo advisor su Revolut (29 dicembre)
+function port(){const h={};let added=0,real=0;(S.hold||[]).forEach(x=>h[x.s]={q:x.q,cost:x.c,base:true,p:x.p,f:1});[...S.ops].sort((a,b)=>a.date.localeCompare(b.date)).forEach(o=>{const p=h[o.s]||(h[o.s]={q:0,cost:0});const nuovo=o.date>START;
 if(o.q>0){p.q+=o.q;p.cost+=o.eur;if(nuovo)added+=o.eur}else{const q=Math.min(-o.q,p.q),c=p.q?p.cost*q/p.q:0;p.q-=q;p.cost-=c;if(nuovo){added-=c;real+=o.eur-c}}});
 const inv=rd(S.invested+added);let cost=0,val=0;for(const k in h){const l=(last(k)*(h[k].f||1))||h[k].p;cost+=h[k].cost;val+=l?h[k].q*l:h[k].cost}
-const mkt=(S.hold||S.ops.length)?rd(val+Math.max(0,inv-cost)+(S.robo?20:0)):(S.market??inv);return{h,inv,real:rd(real),mkt}}
+const mkt=(S.hold||S.ops.length)?rd(val+Math.max(0,inv-cost)+(S.robo?ROBO:0)):(S.market??inv);return{h,inv,real:rd(real),mkt}}
 function last(k){const g=P[k]&&P[k].g;if(!g)return 0;const d=Object.keys(g).sort();return g[d[d.length-1]]}
 function calc(){const v=port();const reale=rd(S.accounts.reduce((a,c)=>a+c.v,v.inv));const extra=rd(S.moves.reduce((a,m)=>m.h?a:a+m.v,S.base));const ipo=rd(S.bankroll+extra+v.real);const gain=rd(v.mkt-v.inv);return{reale,extra,ipo,gain,inv:v.inv,tot:rd(reale+gain),scarto:rd(reale-ipo)}}
 const day=k=>{const g=(P[k]||{}).g||{},d=Object.keys(g).sort();return d.length>1?(g[d[d.length-1]]/g[d[d.length-2]]-1)*100:0};
 function titoli(){sub='ops';const v=port();let h=`<h2>I miei titoli</h2>`;
 for(const k in v.h){const p=v.h[k],l=(last(k)*(p.f||1))||p.p;if(p.q<1e-9)continue;const val=l?p.q*l:p.cost;const c=lotti(k).reduce((a,x)=>a+x.q*x.p,0)||p.cost,g=val-c;h+=`<div class="c"><div class="r"><b>${esc(k.split('.')[0])}<span class="tag s">x${(+p.q.toFixed(3)).toLocaleString('it-IT')}</span></b><b>${eur(val)}</b></div><div class="r" style="font-size:14px"><span class="s">${esc((P[k]||{}).n||'')}</span><span style="white-space:nowrap;color:${col(g)}">${l?perc(c?g/c*100:0)+' · '+sg(rd(g)):'prezzo mancante'}</span></div>${l?`<div class="s">oggi ${perc(day(k))}</div>`:''}</div>`}
-if(S.robo)h+=`<div class="c r"><span>Robo advisor (fisso)</span><b>${eur(20)}</b></div>`;
+if(S.robo)h+=`<div class="c r"><span>Robo advisor (fisso)</span><b>${eur(ROBO)}</b></div>`;
 h+=`<div class="c r"><b>${I_INV}Totale investimenti</b><b>${eur(v.mkt)}</b></div><div class="c"><select id="os" style="width:100%">${Object.keys(P).map(k=>`<option value="${esc(k)}">${esc(P[k].n)} (${esc(k)})</option>`).join('')}</select><input id="od" type="date" style="width:100%;margin-top:8px"><input id="oq" inputmode="decimal" placeholder="Numero di azioni" style="width:100%;margin-top:8px"><input id="oe" inputmode="decimal" placeholder="Totale in euro" style="width:100%;margin-top:8px"><button class="p" id="buy">Ho comprato</button><button class="p" id="sell" style="background:var(--r)">Ho venduto</button></div><div id="pane">${S.ops.map((o,i)=>row(i,`<div>${o.q>0?'Acquisto':'Vendita'} ${esc(o.s)}<div class="s">${esc(o.date)} · ${Math.abs(o.q)} azioni</div></div><b>${eur(o.eur)}</b>`)).reverse().join('')}</div>`;return h}
 function say(t){$('msg').textContent=t;$('msg').hidden=!t}
 function save(){try{localStorage.setItem('bilancio',JSON.stringify(S));say('')}catch(e){say('Salvataggio non riuscito.')}if(!(tab==='home'&&document.activeElement.matches('input')))render()}
@@ -222,7 +223,7 @@ function lotti(k){const h=(S.hold||[]).find(x=>x.s===k),L=h?(LOTTI[k]||[]).map((
 function orari(keys,I){const da=new Date();da.setHours(0,0,0,0);da.setDate(da.getDate()-(range==='1m'?31:7));const t=[...new Set(keys.flatMap(k=>I[k].map(x=>x[0])))].filter(x=>x>=da).sort((a,b)=>a-b);return t.filter((x,i)=>x%36e5===0||i===t.length-1||iso(t[i+1])!==iso(x))}
 const prezzo=(D,I,t)=>I.length&&I[0][0]<=t?before(I,t):before(D,t);
 // profitto (g), valore (val) e costo (c) dei titoli in ogni momento del periodo scelto
-function andamento(keys){const L={},D={},I={},f={};keys.forEach(k=>{L[k]=lotti(k);D[k]=daily(k);I[k]=intra(k);f[k]=((S.hold||[]).find(x=>x.s===k)||{}).f||1});
+function andamento(keys){const L={},D={},I={},f={};keys.forEach(k=>{L[k]=lotti(k);D[k]=daily(k);I[k]=intra(k);f[k]=1});
 const at=(t,pr)=>{let val=0,c=0;keys.forEach(k=>L[k].forEach(l=>{if(l.t<=t){val+=l.q*pr(k)*f[k];c+=l.q*l.p}}));return{t,val,c,g:val-c}};
 const oggi=t=>at(t,k=>last(k)),chiusura=t=>at(t,k=>before(D[k],t)),giorni=[...new Set(keys.flatMap(k=>D[k].map(x=>x[0])))].sort((a,b)=>a-b),now=Date.now();
 let p=[];
@@ -237,11 +238,11 @@ const perc=x=>`${x<=-.005?'↘':'↗'} ${Math.abs(x).toFixed(2).replace('.',',')
 const PERIODO={'1g':'oggi','1s':'ultima settimana',c:'dall’ultimo controllo','1m':'ultimo mese','6m':'ultimi 6 mesi',all:'dal 27 aprile'};
 const invHome=()=>andamento(Object.keys(port().h).filter(x=>P[x]));
 function etfOra(k){const keys=Object.keys(port().h).filter(x=>P[x]);const c=keys.reduce((a,x)=>a+lotti(x).reduce((t,l)=>t+l.q*l.p,0),0);if(!c)return{g:k.gain,pc:k.inv?k.gain/k.inv*100:0};const g=last0(keys);return{g:rd(g),pc:g/c*100}}
-const last0=keys=>keys.reduce((a,x)=>{const f=((S.hold||[]).find(y=>y.s===x)||{}).f||1;return a+lotti(x).reduce((s,l)=>s+l.q*(last(x)*f-l.p),0)},0);
+const last0=keys=>keys.reduce((a,x)=>{return a+lotti(x).reduce((s,l)=>s+l.q*(last(x)-l.p),0)},0);
 const boxResa=(r)=>`<div id="pc" style="text-align:right;color:${col(r.d)};font-size:14px">${perc(r.pc)}<br>${sg(r.d)}<div class="s">${PERIODO[range]}</div></div>`;
 // tutti i soldi nel tempo: liquidità (controlli + movimenti) più valore degli investimenti
 function soldi(k){const now=Date.now(),v=port(),keys=Object.keys(v.h).filter(x=>P[x]),L={},D={},I={},f={};
-keys.forEach(x=>{L[x]=lotti(x);D[x]=daily(x);I[x]=intra(x);f[x]=((S.hold||[]).find(y=>y.s===x)||{}).f||1});
+keys.forEach(x=>{L[x]=lotti(x);D[x]=daily(x);I[x]=intra(x);f[x]=1});
 const etf=(t,pr)=>keys.reduce((a,x)=>a+L[x].reduce((s,l)=>s+(l.t<=t?l.q*pr(x)*f[x]:0),0),0),fisso=v.mkt-etf(now,x=>last(x));
 // punto di partenza scelto da te: da quel giorno la liquidità iniziale più ogni movimento
 const st=S.inizio&&{t:new Date(S.inizio.d+'T12:00').getTime(),v:S.inizio.v};
@@ -270,7 +271,7 @@ return `<div class="chart">${body}</div><div class="s" id="cap" style="text-alig
 function graficoInv(){const p=invHome();let body='<p class="s" style="padding:30px 16px;text-align:center">Prezzi in arrivo…</p>',r={d:0,pc:0};CUR=null;
 if(p.length>1){const q=p.map(x=>({...x,v:x.g}));body=draw(q,'#ffc46b',160,true);r=resa(p,p[p.length-1]);CUR={p:q,ora:['1g','1s','1m'].includes(range),inv:true,fisso:port().mkt-etfVal()}}
 return `<div class="s" id="lab">Investimenti</div><div class="r" style="align-items:flex-end"><div class="big" id="val">${money(port().mkt)}</div>${boxResa(r)}</div><div class="chart">${body}</div><div class="s" style="text-align:center">Profitto dei tuoi ETF · ${PERIODO[range]}</div>${periodi()}`}
-const etfVal=()=>Object.keys(port().h).filter(x=>P[x]).reduce((a,x)=>{const f=((S.hold||[]).find(y=>y.s===x)||{}).f||1;return a+lotti(x).reduce((s,l)=>s+l.q*last(x)*f,0)},0);
+const etfVal=()=>Object.keys(port().h).filter(x=>P[x]).reduce((a,x)=>{return a+lotti(x).reduce((s,l)=>s+l.q*last(x),0)},0);
 const periodi=()=>`<div class="seg">${[['1g','1G'],['1s','1S'],['c','Controllo'],['1m','1M'],['6m','6M'],['all','Tutto']].filter(x=>tab==='home'||x[0]!=='c').map(([v,n])=>`<button data-r="${v}" aria-pressed="${range===v}">${n}</button>`).join('')}</div>`;
 let eraC=false,range='all',selA=null,selS=null,CUR=null,scrub=false;try{range=localStorage.getItem('periodo')||'all'}catch(e){}
 const giorno=t=>new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'});
@@ -303,7 +304,7 @@ function chart(){const k=calc(),v=port(),e=etfOra(k);
  const etf=Object.keys(v.h).filter(x=>P[x]&&v.h[x].q>0).map(x=>{const p=andamento([x]),r=p.length>1?resa(p,p[p.length-1]):{d:0,pc:0};return `<div class="r" style="padding:6px 0"><span>${esc(x.split('.')[0])}<div class="s">${eur(rd(v.h[x].q*last(x)*(v.h[x].f||1)))}</div></span><span style="text-align:right;color:${col(r.d)}"><b>${perc(r.pc)}</b><div style="font-size:13px">${sg(r.d)}</div></span></div>`}).join('');
  if(etf)h+=`<div class="c"><b>Profitto degli ETF · ${PERIODO[range]}</b>${etf}</div>`;
  const parts=[['Liquidità',rd(k.reale-k.inv),'#8fb8ff'],...Object.keys(v.h).filter(x=>v.h[x].q>0).map((x,i)=>[conTicker(x.split('.')[0]),rd(v.h[x].q*(last(x)*(v.h[x].f||1)||v.h[x].p||0)),['#ffc46b','#7ee2b8','#c9a2ff','#ff9db0'][i%4]])];
- if(S.robo)parts.push(['Robo advisor',20,'#7fd8e8']);
+ if(S.robo)parts.push(['Robo advisor',ROBO,'#7fd8e8']);
  const tot=parts.reduce((a,x)=>a+x[1],0)||1;
  let off=0;const C=2*Math.PI*80;
  FETTE={parts,tot};
@@ -415,7 +416,7 @@ function unisci(){if(!vivi)return;for(const k in vivi){const p=vivi[k],o=P[k];if
 const aperto=()=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Berlin'})),h=d.getHours();return d.getDay()%6&&h>=7&&h<23};
 function dalVivo(){if(document.hidden||performance.now()-ultimaV<55000||(vivi&&!aperto()))return;ultimaV=performance.now();fetch(SERV).then(r=>r.ok?r.json():null).then(d=>{if(!d||JSON.stringify(d)===JSON.stringify(vivi))return;vivi=d;unisci();ridisegna()}).catch(()=>{})}
 dalVivo();setInterval(dalVivo,60000);document.addEventListener('visibilitychange',dalVivo);
-const V='27';
+const V='28';
 // Aggiornamento automatico: controlla ogni 5 secondi mentre l'app è aperta e ricarica da sola, restando nella stessa schermata
 function versione(){if(location.protocol==='file:'||document.hidden)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const n=t.trim();if(!/^\d+$/.test(n)||n===V||location.search==='?v='+n||tab==='add'||G||D||scrub||document.activeElement.matches('input,select'))return;try{sessionStorage.setItem('posto',JSON.stringify([tab,sub,scrollY]))}catch(e){}location.replace('?v='+n)}).catch(()=>{})}
 try{const x=JSON.parse(sessionStorage.getItem('posto'));sessionStorage.removeItem('posto');if(x){[tab,sub]=x;render();scrollTo(0,x[2])}}catch(e){}
