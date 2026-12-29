@@ -84,7 +84,7 @@ const START='2026-12-28';
 const ROBO=20.85; // robo advisor: valore di riserva se manca la serie in prezzi.json
 const roboOra=()=>rd(last('ROBO')||ROBO);
 // titoli con un prezzo, più il robo advisor (una sola serie, investito il 20 maggio)
-const ROBO_C=19.964; // prezzo di carico: a 20,85 € Revolut segna +4,44%
+const ROBO_C=20; // i 20 € investiti: la percentuale si calcola da qui
 const chiavi=()=>[...Object.keys(port().h).filter(x=>P[x]),...(S.robo&&P.ROBO?['ROBO']:[])];
 function port(){const h={};let added=0,real=0;(S.hold||[]).forEach(x=>h[x.s]={q:x.q,cost:x.c,base:true,p:x.p,f:1});[...S.ops].sort((a,b)=>a.date.localeCompare(b.date)).forEach(o=>{const p=h[o.s]||(h[o.s]={q:0,cost:0});const nuovo=o.date>START;
 if(o.q>0){p.q+=o.q;p.cost+=o.eur;if(nuovo)added+=o.eur}else{const q=Math.min(-o.q,p.q),c=p.q?p.cost*q/p.q:0;p.q-=q;p.cost-=c;if(nuovo){added-=c;real+=o.eur-c}}});
@@ -421,7 +421,7 @@ function unisci(){if(!vivi)return;for(const k in vivi){const p=vivi[k],o=P[k];if
 const aperto=()=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Berlin'})),h=d.getHours();return d.getDay()%6&&h>=7&&h<23};
 function dalVivo(){if(document.hidden||performance.now()-ultimaV<55000||(vivi&&!aperto()))return;ultimaV=performance.now();fetch(SERV).then(r=>r.ok?r.json():null).then(d=>{if(!d||JSON.stringify(d)===JSON.stringify(vivi))return;vivi=d;unisci();ridisegna()}).catch(()=>{})}
 dalVivo();setInterval(dalVivo,60000);document.addEventListener('visibilitychange',dalVivo);
-const V='30';
+const V='31';
 // Aggiornamento automatico: controlla ogni 5 secondi mentre l'app è aperta e ricarica da sola, restando nella stessa schermata
 function versione(){if(location.protocol==='file:'||document.hidden)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const n=t.trim();if(!/^\d+$/.test(n)||n===V||location.search==='?v='+n||tab==='add'||G||D||scrub||document.activeElement.matches('input,select'))return;try{sessionStorage.setItem('posto',JSON.stringify([tab,sub,scrollY]))}catch(e){}location.replace('?v='+n)}).catch(()=>{})}
 try{const x=JSON.parse(sessionStorage.getItem('posto'));sessionStorage.removeItem('posto');if(x){[tab,sub]=x;render();scrollTo(0,x[2])}}catch(e){}

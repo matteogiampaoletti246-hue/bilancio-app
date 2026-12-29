@@ -105,7 +105,7 @@ def robo(vecchio):
     # lo storico usa i pesi di oggi: si raccorda perché il 20 maggio valga il prezzo di carico (19,964 €); i valori da RIF in poi non cambiano
     t0=1779278400;g20=g.get('2026-05-20')
     if g20:
-        c=19.964/g20-1
+        c=20/g20-1
         agg=lambda t_,x:round(x*(1+c*min(1,max(0,(RIF-t_)/(RIF-t0)))),4)
         g={d:agg(datetime.datetime.fromisoformat(d+'T00:00+00:00').timestamp(),x) for d,x in g.items()}
         i=[[a_,agg(a_,x)] for a_,x in i]
