@@ -102,6 +102,13 @@ def robo(vecchio):
     t=sorted(punti);fine=giorno(t[-1])
     i=[[a_,punti[a_]] for n,a_ in enumerate(t) if giorno(a_)==fine or a_%3600==0 or giorno(t[n+1])!=giorno(a_)]
     g[fine]=punti[t[-1]]
+    # lo storico usa i pesi di oggi: si raccorda perché il 20 maggio valga il prezzo di carico (19,964 €); i valori da RIF in poi non cambiano
+    t0=1779278400;g20=g.get('2026-05-20')
+    if g20:
+        c=19.964/g20-1
+        agg=lambda t_,x:round(x*(1+c*min(1,max(0,(RIF-t_)/(RIF-t0)))),4)
+        g={d:agg(datetime.datetime.fromisoformat(d+'T00:00+00:00').timestamp(),x) for d,x in g.items()}
+        i=[[a_,agg(a_,x)] for a_,x in i]
     return {'v':3,'n':'Robo advisor','g':g,'i':i,'rif':rif,'s':nomi}
 try: out['ROBO']=robo(vecchi.get('ROBO',{}))
 except Exception as e:
