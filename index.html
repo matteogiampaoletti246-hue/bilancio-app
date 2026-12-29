@@ -270,16 +270,18 @@ return p}
 let modIn=false;
 function moduloInizio(){if(range!=='all')return'';const i=S.inizio;if(i&&!modIn)return`<button class="ini" data-ini="1">Inizio: ${giorno(new Date(i.d+'T12:00'))} · cambia</button>`;
 return`<div class="c"><b>Inizio del grafico</b><div class="s">Da che giorno partire e quanta liquidità avevi, investimenti esclusi.</div><div class="r" style="margin-top:8px"><label for="id0">Giorno</label><input id="id0" type="date" max="${iso(Date.now())}" value="${esc(T.id0??(i?i.d:''))}"></div><div class="r" style="margin-top:8px"><label for="il0">Liquidità iniziale</label><span class="eu"><input id="il0" inputmode="decimal" autocomplete="off" value="${esc(T.il0??(i?String(i.v).replace('.',','):''))}">€</span></div><button class="p" id="ini0">Salva inizio</button></div>`}
-// bankroll automatico: profitto letto una volta al giorno da Bet-Analytix (numero e capitale restano solo sul telefono)
-let modBa=false,baT=-1e9;
+// bankroll automatico: profitto e giocate letti da Bet-Analytix (numero e capitale restano solo sul telefono)
+let modBa=false,baT=-1e9,GIO=[];try{GIO=JSON.parse(localStorage.getItem('giocate'))||[]}catch(e){}
 const SERVB='https://bilancio-tan.vercel.app/api/bankroll';
-function moduloBa(){const b=S.ba;if(b&&!modBa){const o=b.ora&&new Date(b.ora),q=o?(iso(o)===iso(Date.now())?'oggi':giorno(o))+' alle '+o.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'';return`<button class="ini" data-ba="1">${b.err?'Oggi non sono riuscito a leggere il bankroll'+(q?', ultimo '+q:''):q?'Bankroll aggiornato '+q:'Leggo il bankroll…'} · cambia</button>`}
+function moduloBa(){const b=S.ba;if(b&&!modBa){const o=b.ora&&new Date(b.ora),q=o?(iso(o)===iso(Date.now())?'oggi':giorno(o))+' alle '+o.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'';return`<button class="ini" data-ba="1">${b.err?'L’ultima lettura del bankroll non è riuscita'+(q?', ultimo '+q:''):q?'Bankroll aggiornato '+q:'Leggo il bankroll…'} · cambia</button>`}
 if(!modBa)return`<button class="ini" data-ba="1">Aggiorna il bankroll da solo</button>`;
-return`<div class="c"><b>Bankroll automatico</b><div class="s">Una volta al giorno legge il profitto da Bet-Analytix e aggiorna bankroll e liquidità.</div><div class="r" style="margin-top:8px"><label for="ba0">Numero bankroll</label><input id="ba0" inputmode="numeric" autocomplete="off" style="width:120px;text-align:right" value="${esc(T.ba0??(b?b.id:''))}"></div><div class="r" style="margin-top:8px"><label for="ba1">Capitale iniziale</label><span class="eu"><input id="ba1" inputmode="decimal" autocomplete="off" style="width:110px;text-align:right" value="${esc(T.ba1??(b?String(b.cap).replace('.',','):''))}">€</span></div><button class="p" id="baok">Attiva</button>${b?'<button class="ini" id="bano">Disattiva</button>':''}</div>`}
-function leggiBa(){const b=S&&S.ba;if(!b||document.hidden||b.g===iso(Date.now())||performance.now()-baT<6e5)return;baT=performance.now();
+return`<div class="c"><b>Bankroll automatico</b><div class="s">Tre volte al giorno legge il profitto e le giocate da Bet-Analytix e aggiorna bankroll e liquidità.</div><div class="r" style="margin-top:8px"><label for="ba0">Numero bankroll</label><input id="ba0" inputmode="numeric" autocomplete="off" style="width:120px;text-align:right" value="${esc(T.ba0??(b?b.id:''))}"></div><div class="r" style="margin-top:8px"><label for="ba1">Capitale iniziale</label><span class="eu"><input id="ba1" inputmode="decimal" autocomplete="off" style="width:110px;text-align:right" value="${esc(T.ba1??(b?String(b.cap).replace('.',','):''))}">€</span></div><button class="p" id="baok">Attiva</button>${b?'<button class="ini" id="bano">Disattiva</button>':''}</div>`}
+// tre turni al giorno (0, 8 e 16, ora italiana): una sola lettura per turno. Le giocate restano solo sul telefono
+const turnoBa=()=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Rome'}));return iso(d)+'-'+Math.floor(d.getHours()/8)*8};
+function leggiBa(){const b=S&&S.ba;if(b&&b.g&&b.g.length===10)b.g+='-8';if(!b||document.hidden||b.g===turnoBa()||performance.now()-baT<6e5)return;baT=performance.now();
 fetch(SERVB,{method:'POST',body:b.id}).then(async r=>{const d=await r.json();if(S.ba!==b)return;
 if(r.status===403){delete S.ba;save();say('Numero del bankroll non riconosciuto.');return}
-if(!r.ok||!d.giorno)return;b.g=d.giorno;
+if(!r.ok||!d.turno)return;b.g=d.turno;if(d.ok&&Array.isArray(d.giocate)){GIO=d.giocate;try{localStorage.setItem('giocate',JSON.stringify(GIO))}catch(e){}}
 if(!d.ok||typeof d.profitto!=='number'||!isFinite(d.profitto)||b.cap+d.profitto<0)b.err=1;
 else{delete b.err;b.ora=d.ora;
 // un controllo salvato dopo la lettura è più recente: vince lui
@@ -439,7 +441,7 @@ const aperto=()=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'
 function dalVivo(){if(document.hidden||performance.now()-ultimaV<55000||(vivi&&!aperto()))return;ultimaV=performance.now();fetch(SERV).then(r=>r.ok?r.json():null).then(d=>{if(!d||JSON.stringify(d)===JSON.stringify(vivi))return;vivi=d;unisci();ridisegna()}).catch(()=>{})}
 dalVivo();setInterval(dalVivo,60000);document.addEventListener('visibilitychange',dalVivo);
 leggiBa();setInterval(leggiBa,60000);document.addEventListener('visibilitychange',leggiBa);
-const V='34';
+const V='35';
 // Aggiornamento automatico: controlla ogni 5 secondi mentre l'app è aperta e ricarica da sola, restando nella stessa schermata
 function versione(){if(location.protocol==='file:'||document.hidden)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const n=t.trim();if(!/^\d+$/.test(n)||n===V||location.search==='?v='+n||tab==='add'||G||D||scrub||document.activeElement.matches('input,select'))return;try{sessionStorage.setItem('posto',JSON.stringify([tab,sub,scrollY]))}catch(e){}location.replace('?v='+n)}).catch(()=>{})}
 try{const x=JSON.parse(sessionStorage.getItem('posto'));sessionStorage.removeItem('posto');if(x){[tab,sub]=x;render();scrollTo(0,x[2])}}catch(e){}
