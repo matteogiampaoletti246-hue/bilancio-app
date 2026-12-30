@@ -2,6 +2,8 @@
 # g: ultimo prezzo di ogni giorno · i: un punto ogni 10 minuti nell'ultima seduta, ogni ora nei 40 giorni prima
 import json,urllib.request,datetime,time,zoneinfo
 LSX={'EUNL.DE':44039,'IS3N.DE':49598,'IS3S.DE':154155}
+# stessi ETF, in euro, su Amsterdam e Milano: servono nei giorni in cui la borsa tedesca chiude prima o non apre
+ALTRE={'EUNL.DE':['IWDA.AS','SWDA.MI'],'IS3N.DE':['EMIM.AS','EIMI.MI'],'IS3S.DE':['IWVL.AS','IWVL.MI']}
 def apri(u):return json.load(urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=30))
 giorno=lambda t:datetime.datetime.fromtimestamp(t,datetime.timezone.utc).date().isoformat()
 def yahoo(sym,r,i):
@@ -55,9 +57,23 @@ for s in syms:
                     d=giorno(oggi[-1][0]);oggi=[p for p in oggi if giorno(p[0])==d];g[d]=oggi[-1][1]
                     i={t:x for t,x in i.items() if giorno(t)!=d};i.update(ogni(oggi,600))
             except Exception as e:print(s,'lsx',e);errors+=1
+        # x: chiusure prese dalle altre borse, da conservare (LSX non le conosce)
+        x=dict(v.get('x',{}))
+        for alt in ALTRE.get(s,[]):
+            try:
+                m2,tutti=yahoo(alt,'5d','15m')
+                if m2.get('currency')!='EUR' or abs(tutti[-1][1]/g[max(g)]-1)>.06:continue
+                for d in sorted({giorno(t) for t,_ in tutti}):
+                    q=[p for p in tutti if giorno(p[0])==d];fino=max((t for t in i if giorno(t)==d),default=0)
+                    if q[-1][0]-fino>1200 or (d in x and q[-1][0]>fino):i.update({t:round(p,4) for t,p in q if t>fino});x[d]=round(q[-1][1],4)
+                break
+            except Exception as e:print(alt,e)
+        # se poi LSX ha prezzi piu' recenti per quel giorno, valgono i suoi
+        x={d:p for d,p in x.items() if d not in g or any(giorno(t)==d and abs(i[t]-p)<1e-6 for t in [max((t for t in i if giorno(t)==d),default=0)] if t)}
+        g.update(x)
         t=sorted(i);fine=giorno(t[-1]) if t else ''
         i=[[a,i[a]] for n,a in enumerate(t) if a>time.time()-40*86400 and (giorno(a)==fine or a%3600==0 or giorno(t[n+1])!=giorno(a))]
-        out[s]={'v':3,'i':i,'n':m.get('shortName',s),'g':g}
+        out[s]={'v':3,'i':i,'n':m.get('shortName',s),'g':g,**({'x':x} if x else {})}
     except Exception as e:
         print(s,e);errors+=1
 # Robo advisor: paniere dei suoi ETF (pesi di Revolut, 29 dicembre) agganciato al valore letto quel giorno: diventa un'unica serie "ROBO"

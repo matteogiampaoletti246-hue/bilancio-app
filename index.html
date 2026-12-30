@@ -266,14 +266,15 @@ function lotti(k){if(k==='ROBO')return[{t:new Date('2026-05-20T00:00').getTime()
 function orari(keys,I){const da=new Date();da.setHours(0,0,0,0);da.setDate(da.getDate()-(range==='1m'?31:7));const t=[...new Set(keys.flatMap(k=>I[k].map(x=>x[0])))].filter(x=>x>=da).sort((a,b)=>a-b);return t.filter((x,i)=>x%36e5===0||i===t.length-1||iso(t[i+1])!==iso(x))}
 // 1G: i punti a meno di 5 minuti uno dall'altro (gli ultimi scambi dei vari ETF) allungherebbero la linea con un tratto piatto finto
 const sfoltisci=t=>{const u=t[t.length-1],o=[];t.forEach(x=>{if(x===u||!o.length||(x-o[o.length-1]>=3e5&&u-x>=3e5))o.push(x)});return o};
-// borsa (LS Exchange, ora tedesca): 7:30-23 nei giorni feriali, festivi esclusi; il 30 dicembre chiude alle 14
-function festivo(d){const a=d.getFullYear(),m=d.getMonth()+1,g=d.getDate();if(d.getDay()%6===0||['1-1','5-1','12-24','12-25','12-26','12-31'].includes(m+'-'+g))return true;
-const c=a%19,b=Math.floor(a/100),e=a%100,h=(19*c+b-Math.floor(b/4)-Math.floor((b-Math.floor((b+8)/25)+1)/3)+15)%30,l=(32+2*(b%4)+2*Math.floor(e/4)-h-e%4)%7,q=Math.floor((c+11*h+22*l)/451),n=h+l-7*q+114,pa=new Date(a,Math.floor(n/31)-1,n%31+1),dd=Math.round((new Date(a,m-1,g)-pa)/864e5);return dd===-2||dd===1}
+// orari in cui almeno una borsa ha i prezzi (ora tedesca): LS Exchange 7:30-23; il 30 dicembre Amsterdam e Milano fino alle 17:30, il 24 e il 31 Amsterdam 9-14
+function orarioBorsa(d){const a=d.getFullYear(),m=d.getMonth()+1,g=d.getDate(),k=m+'-'+g;if(d.getDay()%6===0||['1-1','5-1','12-25','12-26'].includes(k))return null;
+const c=a%19,b=Math.floor(a/100),e=a%100,h=(19*c+b-Math.floor(b/4)-Math.floor((b-Math.floor((b+8)/25)+1)/3)+15)%30,l=(32+2*(b%4)+2*Math.floor(e/4)-h-e%4)%7,q=Math.floor((c+11*h+22*l)/451),n=h+l-7*q+114,pa=new Date(a,Math.floor(n/31)-1,n%31+1),dd=Math.round((new Date(a,m-1,g)-pa)/864e5);if(dd===-2||dd===1)return null;
+return k==='12-30'?[7.5,17.5]:k==='12-24'||k==='12-31'?[9,14]:[7.5,23]}
 function statoBorsa(){const u=Math.max(0,...chiavi().filter(k=>k!=='ROBO').map(k=>{const i=intra(k);return i.length?i[i.length-1][0]:0}));if(!u)return'';
-const d=new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Berlin'})),o=d.getHours()+d.getMinutes()/60,fine=d.getMonth()===11&&d.getDate()===30?14:23,ap=!festivo(d)&&o>=7.5&&o<fine,ora=new Date(u).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}),q=(iso(u)===iso(Date.now())?'':breve(u)+' ')+'alle '+ora;
-if(ap)return Date.now()-u>18e5&&o>8?`Prezzi fermi ${q} · riprovo ogni minuto`:'';
-const r=new Date(d);if(festivo(d)||o>=fine)do r.setDate(r.getDate()+1);while(festivo(r));const gg=Math.round((new Date(r).setHours(0,0,0,0)-new Date(d).setHours(0,0,0,0))/864e5);
-return`Borsa chiusa · ultimo prezzo ${q}<br>Riapre ${gg===0?'oggi':gg===1?'domani':r.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})} alle 7:30`}
+const d=new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Berlin'})),o=d.getHours()+d.getMinutes()/60,h=orarioBorsa(d),q=(iso(u)===iso(Date.now())?'':breve(u)+' ')+'alle '+new Date(u).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+if(h&&o>=h[0]&&o<h[1])return Date.now()-u>27e5&&o>h[0]+.75?`Prezzi fermi ${q} · riprovo ogni minuto`:'';
+const r=new Date(d);if(!h||o>=h[1])do r.setDate(r.getDate()+1);while(!orarioBorsa(r));const gg=Math.round((new Date(r).setHours(0,0,0,0)-new Date(d).setHours(0,0,0,0))/864e5),da=orarioBorsa(r)[0];
+return`Borse chiuse · ultimo prezzo ${q}<br>Riaprono ${gg===0?'oggi':gg===1?'domani':r.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})} alle ${da===9?'9:00':'7:30'}`}
 const prezzo=(D,I,t)=>I.length&&I[0][0]<=t?before(I,t):before(D,t);
 // profitto (g), valore (val) e costo (c) dei titoli in ogni momento del periodo scelto
 function andamento(keys){const L={},D={},I={},f={};keys.forEach(k=>{L[k]=lotti(k);D[k]=daily(k);I[k]=intra(k);f[k]=1});
@@ -632,7 +633,7 @@ const aperto=()=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'
 function dalVivo(){if(document.hidden||performance.now()-ultimaV<55000||(vivi&&!aperto()))return;ultimaV=performance.now();fetch(SERV).then(r=>r.ok?r.json():null).then(d=>{if(!d||JSON.stringify(d)===JSON.stringify(vivi))return;vivi=d;unisci();ridisegna()}).catch(()=>{})}
 dalVivo();setInterval(dalVivo,60000);document.addEventListener('visibilitychange',dalVivo);
 leggiBa();setInterval(leggiBa,60000);document.addEventListener('visibilitychange',leggiBa);
-const V='54';
+const V='55';
 // Aggiornamento automatico: controlla ogni 5 secondi mentre l'app è aperta e ricarica da sola, restando nella stessa schermata
 function versione(){if(location.protocol==='file:'||document.hidden)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const n=t.trim();if(!/^\d+$/.test(n)||n===V||location.search==='?v='+n||tab==='add'||G||D||scrub||document.activeElement.matches('input,select'))return;try{sessionStorage.setItem('posto',JSON.stringify([tab,sub,scrollY]))}catch(e){}location.replace('?v='+n)}).catch(()=>{})}
 try{const x=JSON.parse(sessionStorage.getItem('posto'));sessionStorage.removeItem('posto');if(x){[tab,sub]=x;render();scrollTo(0,x[2])}}catch(e){}
