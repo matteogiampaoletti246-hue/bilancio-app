@@ -572,7 +572,7 @@ else return false;return true}
 const CAP='';
 function graficoSoldi(k){const p=soldi(k);let body='<p class="s" style="padding:30px 16px;text-align:center">Ancora pochi dati per questo periodo.</p>';CUR=null;
 if(p.length>1){body=draw(p,'var(--a)',150).replace('</defs>','<linearGradient id="tr" gradientUnits="userSpaceOnUse" x1="0" x2="390" y1="0" y2="0"><stop offset="0" stop-color="var(--l1)"/><stop offset=".35" stop-color="var(--l2)"/><stop offset="1" stop-color="var(--l3)"/></linearGradient></defs>').replace('stroke="var(--a)"','stroke="url(#tr)"').replace('fill="var(--a)"/></svg>','fill="var(--l3)"/></svg>').replace('<line class="sl"',p.filter(q=>q.chk).map(q=>`<circle cx="${q.x}" cy="${q.y}" r="3.2" fill="var(--bk)" stroke="var(--l3)" stroke-width="1.8"/>`).join('')+'<line class="sl"');CUR={p,ora:['1g','1s','1m'].includes(range),soldi:true}}
-return `<div class="chart">${body}</div><div class="s" id="cap" style="text-align:center;min-height:58px">${CAP}</div>${periodi()}`}
+return `<div class="chart">${body}</div><div class="s" id="cap" style="text-align:center;height:38px;line-height:19px;overflow:hidden;white-space:nowrap">${CAP}</div>${periodi()}`}
 function graficoInv(){const p=invHome();let body='<p class="s" style="padding:30px 16px;text-align:center">Prezzi in arrivo…</p>',r={d:0,pc:0};CUR=null;
 if(p.length>1){const q=p.map(x=>({...x,v:x.g}));body=draw(q,'var(--c1)',160,true);r=resa(p,p[p.length-1]);CUR={p:q,ora:['1g','1s','1m'].includes(range),inv:true,fisso:port().mkt-etfVal()}}
 return `${testaP('Investimenti')}<div class="r" style="align-items:flex-end;margin-top:8px"><div class="big" id="val">${money(port().mkt)}</div>${boxResa(r)}</div><div class="chart">${body}</div><div class="s" style="text-align:center">Profitto dei tuoi ETF · ${PERIODO[range]}${(b=>b?'<br>'+b:'')(statoBorsa())}</div>${periodi()}`}
@@ -676,8 +676,9 @@ function evidenzia(){if(!$('c1'))return;
 function point(e){if(!scrub||!CUR)return;const svg=document.querySelector('.chart svg');if(!svg)return;const b=svg.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*390;let q=CUR.p[0];CUR.p.forEach(c=>{if(Math.abs(c.x-x)<Math.abs(q.x-x))q=c});
  svg.querySelector('.sd').setAttribute('cx',q.x);svg.querySelector('.sd').setAttribute('cy',q.y);svg.querySelector('.sd').setAttribute('fill',tinta(q));const l=svg.querySelector('.sl');l.setAttribute('x1',q.x);l.setAttribute('x2',q.x);l.setAttribute('opacity','.5');
  if(CUR.soldi){$('val').innerHTML=money(q.v);$('lab').textContent=giorno(q.t)+(CUR.ora?', '+new Date(q.t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'');
- const m=q.mov.slice(0,2).map(x=>esc(x.n.length>32?x.n.slice(0,31).trim()+'…':x.n)+' <span style="color:'+col(x.v)+'">'+sg(x.v)+'</span>').join(' · ')+(q.mov.length>2?' · +'+(q.mov.length-2):'');
- $('cap').innerHTML=`Liquidità ${eur(q.liq)} · Investimenti ${eur(q.inv)}${q.chk?`<br>Controllo · scarto <span style="color:${col(q.chk.scarto)}">${sg(q.chk.scarto)}</span>`:''}${m?'<br>'+m:''}`;return}
+ // sempre due righe: il controllo occupa un posto, i nomi si accorciano solo se non ci stanno
+ const nm=q.mov.slice(0,q.chk?1:2),nl=nm.reduce((a,x)=>a+x.n.length,0),mx=q.chk?16:nm.length>1?(nl>28?14:28):34,m=nm.map(x=>esc(x.n.length>mx?x.n.slice(0,mx-1).trim()+'…':x.n)+' <span style="color:'+col(x.v)+'">'+sg(x.v)+'</span>').concat(q.mov.length>nm.length?['+'+(q.mov.length-nm.length)]:[]).join(' · ');
+ $('cap').innerHTML=`Liquidità ${eur(q.liq)} · Investimenti ${eur(q.inv)}${q.chk?`<br>${m?'Controllo':'Controllo · scarto'} <span style="color:${col(q.chk.scarto)}">${sg(q.chk.scarto)}</span>`:''}${m?(q.chk?' · ':'<br>')+m:''}`;return}
  if(CUR.ba){svg.querySelector('.sd').setAttribute('opacity',q.g?0:1);$('val').innerHTML=money(q.v);const cb=$('capb');if(cb)cb.innerHTML=q.g?`${esc(String(q.g[2]||'').trim()||'Scommessa')} <span style="white-space:nowrap;color:${q.w?VERDE:ROSSO}">${sg(q.x0)}</span>`:CAPB;if(q.g&&rBa!=='1g')$('lab').textContent=`${giorno(q.t)}, ${new Date(q.t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`;else $('lab').textContent='Bankroll · '+giorno(q.t);$('pc').outerHTML=resaBa(CUR.p[0],q);return}
  if(CUR.inv){$('val').innerHTML=money(rd(q.val+CUR.fisso));$('lab').textContent='Investimenti · '+giorno(q.t)+(CUR.ora?', '+new Date(q.t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'');$('pc').outerHTML=boxResa(resa(CUR.p,q));return}
 }
@@ -770,7 +771,7 @@ const aperto=()=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'
 function dalVivo(){if(document.hidden||performance.now()-ultimaV<55000||(vivi&&!aperto()))return;ultimaV=performance.now();fetch(SERV).then(r=>r.ok?r.json():null).then(d=>{if(!d||JSON.stringify(d)===JSON.stringify(vivi))return;vivi=d;unisci();ridisegna()}).catch(()=>{})}
 dalVivo();setInterval(dalVivo,60000);document.addEventListener('visibilitychange',dalVivo);
 leggiBa();setInterval(leggiBa,60000);document.addEventListener('visibilitychange',leggiBa);
-const V='77';
+const V='78';
 // Aggiornamento automatico: controlla ogni 5 secondi mentre l'app è aperta e ricarica da sola, restando nella stessa schermata
 function versione(){if(location.protocol==='file:'||document.hidden)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const n=t.trim();if(!/^\d+$/.test(n)||n===V||location.search==='?v='+n||tab==='add'||G||D||scrub||document.activeElement.matches('input,select'))return;try{sessionStorage.setItem('posto',JSON.stringify([tab,sub,scrollY]))}catch(e){}location.replace('?v='+n)}).catch(()=>{})}
 try{const x=JSON.parse(sessionStorage.getItem('posto'));sessionStorage.removeItem('posto');if(x){[tab,sub]=x;render();scrollTo(0,x[2])}}catch(e){}
