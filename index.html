@@ -110,7 +110,6 @@ return`<h2>Nuovo controllo</h2>${campiSaldi()}<div class="r c"><label for="bk"><
 const field=(id,label,v)=>`<div class="r c"><label for="${id}">${label}</label><span class="eu"><input class="v" id="${id}" inputmode="decimal" autocomplete="off" value="${esc(T.bk||'')}">€</span></div>`;
 function render(){
 if(scrub)return;
-if(tab==='chart'&&range==='c'){range='1m';eraC=true}else if(tab==='home'&&eraC){range='c';eraC=false}
 const k=calc(),last=S.checks[S.checks.length-1];let h='';
 document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));
 const ni=PAG.indexOf(tab),ind=document.querySelector('.ind');ind.style.opacity=ni<0?0:1;if(ni>=0&&!D)ind.style.transform=`translateX(${ni*100}%)`;
@@ -283,13 +282,12 @@ const oggi=t=>at(t,k=>last(k)),chiusura=t=>at(t,k=>before(D[k],t)),giorni=[...ne
 let p=[];
 if(range==='1g'){let t=[...new Set(keys.flatMap(k=>I[k].map(x=>x[0])))].sort((a,b)=>a-b);if(t.length){const d=iso(t[t.length-1]);t=sfoltisci(t.filter(x=>iso(x)===d));const ieri=giorni.filter(x=>iso(x)<d).pop();if(ieri)p.push(chiusura(ieri));p.push(...t.map(x=>at(x,k=>before(I[k],x))))}}
 else if(range==='1s'||range==='1m'){const t=orari(keys,I);if(t.length){const ieri=giorni.filter(x=>iso(x)<iso(t[0])).pop();if(ieri)p.push(chiusura(ieri));p.push(...t.map(x=>at(x,k=>prezzo(D[k],I[k],x))))}else p=giorni.slice(range==='1m'?-22:-6).map(chiusura)}
-else if(range==='c'){const u=S.checks.length?Math.max(...S.checks.map(c=>when(c.d))):now;p=[chiusura(u+432e5),oggi(now)]}
 else{const da=Math.max(DAL,range==='all'?0:now-(range==='1m'?31:183)*864e5);p=giorni.filter(t=>t>=da).map(chiusura);if(da===DAL)p.unshift({t:DAL,val:0,c:0,g:0});p.push(oggi(now))}
 return p}
 const primo=p=>p[0].c===0;
 function resa(p,q){const a=p[0],d=q.g-a.g,den=primo(p)?q.c:a.val+Math.max(0,q.c-a.c);return{d:rd(d),pc:den?d/den*100:0}}
 const perc=x=>`${x<=-.005?'↘':'↗'} ${Math.abs(x).toFixed(2).replace('.',',')}%`;
-const PERIODO={'1g':'oggi','1s':'ultima settimana',c:'dall’ultimo controllo','1m':'ultimo mese','6m':'ultimi 6 mesi',all:'dal 27 aprile'};
+const PERIODO={'1g':'oggi','1s':'ultima settimana','1m':'ultimo mese','6m':'ultimi 6 mesi',all:'dal 27 aprile'};
 const invHome=()=>andamento(chiavi());
 function etfOra(k){const keys=chiavi();const c=keys.reduce((a,x)=>a+lotti(x).reduce((t,l)=>t+l.q*l.p,0),0);if(!c)return{g:k.gain,pc:k.inv?k.gain/k.inv*100:0};const g=last0(keys);return{g:rd(g),pc:g/c*100}}
 const last0=keys=>keys.reduce((a,x)=>{return a+lotti(x).reduce((s,l)=>s+l.q*(last(x)-l.p),0)},0);
@@ -317,7 +315,7 @@ if(range==='1g'){const pz=[...new Set(keys.flatMap(x=>I[x].map(y=>y[0])))].filte
 const d=iso(u),oggi=ev.filter(m=>iso(m.t)===d),q=pz.filter(x=>iso(x)===d),t=new Set([...(q.length?sfoltisci(q):[]),...oggi.map(m=>m.t)]),a=Math.min(...t),z=Math.max(...t);if(oggi.some(m=>m.t===a))t.add(a-9e5);if(oggi.some(m=>m.t===z))t.add(Math.min(now,z+9e5));
 const p=[...t].sort((a,b)=>a-b).map(x=>punto(x,prima(x),y=>before(I[y].length&&I[y][0][0]<=x?I[y]:D[y],x)));oggi.forEach(m=>p.find(x=>x.t===m.t).mov.push(m));return largo(p)}
 const inizio=Math.min(an[0].t,...mv.map(m=>m.t));
-const da=range==='all'?inizio:range==='c'?(an.length>1?an[an.length-2].t:now-864e5):Math.max(inizio,now-{'1s':7,'1m':31,'6m':183}[range]*864e5);
+const da=range==='all'?inizio:Math.max(inizio,now-{'1s':7,'1m':31,'6m':183}[range]*864e5);
 const tempi=new Set([da,...an.map(a=>a.t)]);const g=new Date(da);g.setHours(20,0,0,0);for(;g.getTime()<now;g.setDate(g.getDate()+1))tempi.add(g.getTime());
 if(range==='1s'||range==='1m')orari(keys,I).forEach(t=>tempi.add(t));if(range==='1s')ev.forEach(m=>tempi.add(m.t));
 const p=[...tempi].filter(t=>t>=da&&t<now).sort((a,b)=>a-b).map(t=>punto(t,range==='1s'?prima(t):liq(t),x=>range==='1s'||range==='1m'?prezzo(D[x],I[x],t):before(D[x],t)));p.push(punto(now,k.reale-k.inv,x=>last(x)));
@@ -468,8 +466,8 @@ function graficoInv(){const p=invHome();let body='<p class="s" style="padding:30
 if(p.length>1){const q=p.map(x=>({...x,v:x.g}));body=draw(q,'#ffc46b',160,true);r=resa(p,p[p.length-1]);CUR={p:q,ora:['1g','1s','1m'].includes(range),inv:true,fisso:port().mkt-etfVal()}}
 return `<div class="s" id="lab">Investimenti</div><div class="r" style="align-items:flex-end"><div class="big" id="val">${money(port().mkt)}</div>${boxResa(r)}</div><div class="chart">${body}</div><div class="s" style="text-align:center">Profitto dei tuoi ETF · ${PERIODO[range]}${(b=>b?'<br>'+b:'')(statoBorsa())}</div>${periodi()}`}
 const etfVal=()=>chiavi().reduce((a,x)=>{return a+lotti(x).reduce((s,l)=>s+l.q*last(x),0)},0);
-const periodi=()=>`<div class="seg">${[['1g','1G'],['1s','1S'],['c','Controllo'],['1m','1M'],['6m','6M'],['all','Tutto']].filter(x=>tab==='home'||x[0]!=='c').map(([v,n])=>`<button data-r="${v}" aria-pressed="${range===v}">${n}</button>`).join('')}</div>`;
-let eraC=false,range='all',selA=null,CUR=null,scrub=false;try{range=localStorage.getItem('periodo')||'all'}catch(e){}
+const periodi=()=>`<div class="seg">${[['1g','1G'],['1s','1S'],['1m','1M'],['6m','6M'],['all','Tutto']].map(([v,n])=>`<button data-r="${v}" aria-pressed="${range===v}">${n}</button>`).join('')}</div>`;
+let range='all',selA=null,CUR=null,scrub=false;try{range=localStorage.getItem('periodo')||'all'}catch(e){}if(!['1g','1s','1m','6m','all'].includes(range))range='1m';
 const giorno=t=>new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'});
 const iso=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const before=(arr,t)=>{let v=arr.length?arr[0][1]:0;for(const x of arr){if(x[0]>t)break;v=x[1]}return v};
@@ -620,7 +618,7 @@ document.addEventListener('touchmove',e=>{if(e.target.closest('#foglio'))e.preve
 document.addEventListener('click',e=>{if(e.target.closest('#cal')&&(!apCal||(e.target.closest('.cap')&&!e.target.closest('[data-cm]')))){apriCal();return}if(e.target.closest('[data-chiudi]')){chiudiFoglio();return}const t=e.target.closest('.tile[data-t],.li [data-t]');if(t){vai(t.dataset.t,t.dataset.s2);return}const ck=e.target.closest('[data-ck]');if(ck){const i=+ck.dataset.ck;selC=selC===i?null:i;const on=selC??S.checks.length-1;document.querySelectorAll('[data-ck]').forEach(x=>x.classList.toggle('on',+x.dataset.ck===on));$('tc').innerHTML=testaC(on);$('dc').innerHTML=dettC(selC);return}if(tab==='chart'||tab==='home'){const a=e.target.closest('[data-fa]');if(a){selA=selA===+a.dataset.fa?null:+a.dataset.fa;evidenzia();return}if(!e.target.closest('button')&&selA!==null){selA=null;evidenzia();return}}
 const b=e.target.closest('button');if(!b||!S)return;
 if(clickBa(b))return;
-if(b.id==='chiudi'){document.activeElement.blur();tab=prima;render();scrollTo(0,0)}else if(b.id==='agg'){b.classList.add('spin');Promise.all([aggiorna(),new Promise(r=>setTimeout(r,700))]).then(()=>{b.classList.remove('spin');render()})}else if(b.dataset.sug!==undefined){$('md').value=b.dataset.sug;trovaIcona();$('mv').focus()}else if(b.dataset.del){via(b.parentNode,+b.dataset.del)}else if(b.dataset.s){vai('log',b.dataset.s)}else if(b.dataset.r){eraC=false;range=b.dataset.r;try{localStorage.setItem('periodo',range)}catch(e){}const da=GR&&{...GR,ys:GR.vis||GR.ys};render();trasforma(da)}else if(b.closest('.dock')){if(performance.now()-dockT>700)vai(b.dataset.t)}else if(b.dataset.t){fresh=null;if(sub==='ops')sub='checks';if(b.dataset.t==='add')prima=tab;tab=b.dataset.t;render();scrollTo(0,0)}
+if(b.id==='chiudi'){document.activeElement.blur();tab=prima;render();scrollTo(0,0)}else if(b.id==='agg'){b.classList.add('spin');Promise.all([aggiorna(),new Promise(r=>setTimeout(r,700))]).then(()=>{b.classList.remove('spin');render()})}else if(b.dataset.sug!==undefined){$('md').value=b.dataset.sug;trovaIcona();$('mv').focus()}else if(b.dataset.del){via(b.parentNode,+b.dataset.del)}else if(b.dataset.s){vai('log',b.dataset.s)}else if(b.dataset.r){range=b.dataset.r;try{localStorage.setItem('periodo',range)}catch(e){}const da=GR&&{...GR,ys:GR.vis||GR.ys};render();trasforma(da)}else if(b.closest('.dock')){if(performance.now()-dockT>700)vai(b.dataset.t)}else if(b.dataset.t){fresh=null;if(sub==='ops')sub='checks';if(b.dataset.t==='add')prima=tab;tab=b.dataset.t;render();scrollTo(0,0)}
 else if(b.dataset.da){if(sure(b)){S.accounts.splice(+b.dataset.da,1);save()}}
 else if(b.id==='na'){const n=$('nn').value.trim();if(n){S.accounts.push({n,v:0});save()}}
 else if(b.id==='pi'){if(PRE==='no')trovaIcona();else{giro++;PRE='no';b.innerHTML=icona($('md').value.trim()||'?',today(),PRE)}}else if(b.dataset.ini){modIn=true;render()}else if(b.dataset.ba){modBa=true;render()}else if(b.id==='bano'){delete S.ba;delete T.ba0;delete T.ba1;modBa=false;save();render()}else if(b.id==='baok'){const n=$('ba0').value.trim(),v=$('ba1').value.trim()?num($('ba1').value):NaN;if(!/^\d{3,12}$/.test(n)||!(v>=0)){say('Scrivi il numero del bankroll e il capitale iniziale.');scrollTo(0,0);return}S.ba={id:n,cap:rd(v)};delete T.ba0;delete T.ba1;modBa=false;baT=-1e9;document.activeElement.blur();save();render();leggiBa()}else if(b.id==='ini0'){const d=$('id0').value,v=$('il0').value.trim()?num($('il0').value):NaN;if(!d||d>=iso(Date.now())||!isFinite(v)){say('Scegli un giorno passato e scrivi la liquidità.');scrollTo(0,0);return}S.inizio={d,v:rd(v)};delete T.id0;delete T.il0;modIn=false;document.activeElement.blur();save();render();scrollTo(0,0)}else if(b.id==='chk'){const campi=[...document.querySelectorAll('#app input.v')],val=campi.map(i=>i.value.trim()?num(i.value):NaN);if(val.some(v=>!isFinite(v))){say('Compila tutti i campi prima di salvare.');scrollTo(0,0);return}const pre=foto(),id=Date.now();campi.forEach((i,n)=>{const v=rd(val[n]);if(i.dataset.a)S.accounts[+i.dataset.a].v=v;else if(i.id==='mk')S.market=v;else S.bankroll=v});slega(id);const k=calc();S.checks.push({id,pre,post:foto(),d:today(),reale:k.reale,ipo:k.ipo,scarto:k.scarto,extra:k.extra,inv:k.inv,bk:S.bankroll,tot:k.tot});T={};nuovoC=false;selC=null;tab='log';sub='checks';save();scrollTo(0,0)}
@@ -647,7 +645,7 @@ const aperto=()=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'
 function dalVivo(){if(document.hidden||performance.now()-ultimaV<55000||(vivi&&!aperto()))return;ultimaV=performance.now();fetch(SERV).then(r=>r.ok?r.json():null).then(d=>{if(!d||JSON.stringify(d)===JSON.stringify(vivi))return;vivi=d;unisci();ridisegna()}).catch(()=>{})}
 dalVivo();setInterval(dalVivo,60000);document.addEventListener('visibilitychange',dalVivo);
 leggiBa();setInterval(leggiBa,60000);document.addEventListener('visibilitychange',leggiBa);
-const V='59';
+const V='60';
 // Aggiornamento automatico: controlla ogni 5 secondi mentre l'app è aperta e ricarica da sola, restando nella stessa schermata
 function versione(){if(location.protocol==='file:'||document.hidden)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const n=t.trim();if(!/^\d+$/.test(n)||n===V||location.search==='?v='+n||tab==='add'||G||D||scrub||document.activeElement.matches('input,select'))return;try{sessionStorage.setItem('posto',JSON.stringify([tab,sub,scrollY]))}catch(e){}location.replace('?v='+n)}).catch(()=>{})}
 try{const x=JSON.parse(sessionStorage.getItem('posto'));sessionStorage.removeItem('posto');if(x){[tab,sub]=x;render();scrollTo(0,x[2])}}catch(e){}
