@@ -382,8 +382,16 @@ function trovaAmici(){if(daGio===GIO)return;daGio=GIO;const note=GIO.map(g=>paro
 AMICI=[...N].sort((a,b)=>b[1][1]-a[1][1]).map(([c,[w]],i)=>[c,TINTA[i%TINTA.length],w])}
 // "Tizio e Caio 10€, Sempronio 20€" (a testa) o "10€ Tizio 20€ Caio"; "a me" = l'ha giocata lui a me;
 // "quota 1,80" = la sua quota è diversa; "già mandati" = già saldata
-function leggiNota(nota){const t=String(nota).toLowerCase().replace(/(\d(?:\s*(?:€|euro)\s*|\s+))(?:(?:a|x|@|per)\s*(?:la\s+)?)?(\d+[.,]\d+)(?!\s*(?:€|euro|\d))/g,'$1 quota $2'),eu=/\d\s*(€|euro)/.test(t),K=[];
-for(const m of t.matchAll(/(non\s+mandat\w*)|(mandat\w*)|(?:^|[^a-zà-ú])((?:a|per)\s+me)(?![a-zà-ú])|(?:quota|@)\s*(\d+(?:[.,]\d+)?)|([a-zà-ú]+)|(\d+(?:[.,]\d+)?)\s*(€|euro)?/g)){if(m[1])K.push(['s',0]);else if(m[2])K.push(['s',1]);else if(m[3])K.push(['m']);else if(m[4])K.push(['q',+m[4].replace(',','.')]);else if(m[5]){const n=amico(m[5]);if(n)K.push(['n',n])}else if(!eu||m[7]||(K.length&&K[0][0]!=='v'&&amico((t.slice(0,m.index+m[0].indexOf(m[6])).match(/([a-zà-ú]+)[\s:]*$/)||[])[1]||'')))K.push(['v',+m[6].replace(',','.')])}
+const normaNota=n=>{const D='(\\d+[.,]\\d+)',N='(\\d+(?:[.,]\\d+)?)',FINE='(?!\\d|[.,]\\d|\\s*€)',R=(x,f='g')=>new RegExp(x,f);return String(n).toLowerCase().replace(/[×*]/g,'x')
+.replace(/(?:over|under)\s*\d+(?:[.,]\d+)?/g,' ').replace(/(^|\D)\d\+/g,'$1 ')
+.replace(/(\d)(?:\s*(?:euro|eur|€)|e(?=[ax]\s*\d|[^a-zà-ú\d]|$))/g,'$1€').replace(R('(^|[^\\d\\s])(\\s*)€\\s*'+N),'$1$2$3€').replace(/(\d)\.(\d{3})(?=€)/g,'$1$2')
+.replace(/(^|[^a-zà-ú])q(?:uota)?(?![a-zà-ú])[\s.:=]*/g,'$1 quota ')
+.replace(R('(\\d€?)[\\s(]*(?:a|x|@|per)(?:\\s+la)?\\s*'+N+FINE),'$1 quota $2')
+.replace(R('(\\d€|\\d(?=[\\s(–-]))[\\s(–-]*'+D+FINE),'$1 quota $2')
+.replace(R('(^|[^a-zà-ú])(?:a|x|@|per)\\s*'+D+FINE),'$1 quota $2')
+.replace(R('(^|[^\\d.,])'+D+'\\s+(?=\\d+(?:[.,]\\d+)?€)'),'$1quota $2 ')};
+function leggiNota(nota){const t=normaNota(nota),eu=/\d\s*(€|euro)/.test(t),K=[];
+for(const m of t.matchAll(/(non\s+mandat\w*)|(mandat\w*)|(?:^|[^a-zà-ú])((?:a|per)\s+me)(?![a-zà-ú])|(?:quota|@)\s*(\d+(?:[.,]\d+)?)|([a-zà-ú]+)|(\d+(?:[.,]\d+)?)\s*(€|euro)?/g)){if(m[1])K.push(['s',0]);else if(m[2])K.push(['s',1]);else if(m[3])K.push(['m']);else if(m[4])K.push(['q',+m[4].replace(',','.')]);else if(m[5]){const n=amico(m[5]);if(n)K.push(['n',n])}else if(!eu||m[7]||(K.length&&K[0][0]!=='v'&&amico((t.slice(0,m.index+m[0].indexOf(m[6])).match(/([a-zà-ú]+)[\s:=(–-]*$/)||[])[1]||'')))K.push(['v',+m[6].replace(',','.')])}
 const primo=K.find(k=>k[0]==='n'||k[0]==='v'),davanti=primo&&primo[0]==='v',out=[];let v=null,gr=[],pieno=false,giro=[],prima={};
 for(const[k,x]of K){if(k==='n'){if(pieno){gr=[];pieno=false}const o={n:x,v:davanti?v:null,q:0,m:false,ok:false,...prima};out.push(o);gr.push(o);giro.push(o)}
 else if(k==='v'){v=x;if(davanti){gr=[];prima={}}else{gr.forEach(o=>o.v=x);pieno=true}}
@@ -753,7 +761,7 @@ const aperto=()=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'
 function dalVivo(){if(document.hidden||performance.now()-ultimaV<55000||(vivi&&!aperto()))return;ultimaV=performance.now();fetch(SERV).then(r=>r.ok?r.json():null).then(d=>{if(!d||JSON.stringify(d)===JSON.stringify(vivi))return;vivi=d;unisci();ridisegna()}).catch(()=>{})}
 dalVivo();setInterval(dalVivo,60000);document.addEventListener('visibilitychange',dalVivo);
 leggiBa();setInterval(leggiBa,60000);document.addEventListener('visibilitychange',leggiBa);
-const V='74';
+const V='75';
 // Aggiornamento automatico: controlla ogni 5 secondi mentre l'app è aperta e ricarica da sola, restando nella stessa schermata
 function versione(){if(location.protocol==='file:'||document.hidden)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const n=t.trim();if(!/^\d+$/.test(n)||n===V||location.search==='?v='+n||tab==='add'||G||D||scrub||document.activeElement.matches('input,select'))return;try{sessionStorage.setItem('posto',JSON.stringify([tab,sub,scrollY]))}catch(e){}location.replace('?v='+n)}).catch(()=>{})}
 try{const x=JSON.parse(sessionStorage.getItem('posto'));sessionStorage.removeItem('posto');if(x){[tab,sub]=x;render();scrollTo(0,x[2])}}catch(e){}
