@@ -386,7 +386,9 @@ if(q.length>130){const u=new Map();q.forEach((x,i)=>u.set(i&&i<q.length-1?iso(x.
 function puntiBa(){const S0=serieBa();if(rBa!=='1g'&&rBa!=='1s')return S0;const G=rBa==='1g'&&giornoBa();if(rBa==='1g'&&!G)return S0;const a=S0[0].t,z=S0[S0.length-1].t,B=[];let v=rd(S.bankroll-GIO.reduce((x,g)=>x+(+g[6]||0),0)),st=0;
 GIO.forEach(g=>{const t=g[1]*1000,x=+g[6]||0,c=g[5]===1||g[5]===2;if((c||x)&&t>=(G?G[0]:a)&&t<(G?G[1]:z+1))B.push({t,v,st,g,x0:x,w:g[5]===1||(g[5]!==2&&x>0)});v=rd(v+x);if(c)st+=+g[3]||0});
 const m=B.length;if(!m)return S0;const gp=Math.min(.03,1/(m+1)),X=B.map(b=>(b.t-a)/(z-a||1));for(let i=0;i<m;i++)X[i]=Math.max(X[i],(i?X[i-1]:0)+gp);for(let i=m-1;i>=0;i--)X[i]=Math.min(X[i],(i<m-1?X[i+1]:1)-gp);
-const k=Math.max(1.8,Math.min(4.3,gp*378*.42));return[{...S0[0],px:0},...B.map((b,i)=>({...b,px:X[i],k})),{...S0[S0.length-1],px:1}]}
+// 1G: giocate tutte alla stessa distanza, l'ora di inserimento non conta
+if(G)for(let i=0;i<m;i++)X[i]=(i+1)/(m+1);
+const k=Math.max(1.8,Math.min(4.3,(G?1/(m+1):gp)*378*.42));return[{...S0[0],px:0},...B.map((b,i)=>({...b,px:X[i],k})),{...S0[S0.length-1],px:1}]}
 const dire=x=>x>0?'ti deve':x<0?'gli devi':'siete pari';
 // extra nel conto con un amico (aperitivo, cena...): cambia solo quel conto, mai liquidità, bankroll o investimenti
 // tendina dal basso con segno e tastierino. + = mi deve di più, - = gli devo di più
@@ -555,7 +557,7 @@ function point(e){if(!scrub||!CUR)return;const svg=document.querySelector('.char
  if(CUR.soldi){$('val').innerHTML=money(q.v);$('lab').textContent=giorno(q.t)+(CUR.ora?', '+new Date(q.t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'');
  const m=q.mov.slice(0,2).map(x=>esc(x.n.length>32?x.n.slice(0,31).trim()+'…':x.n)+' <span style="color:'+col(x.v)+'">'+sg(x.v)+'</span>').join(' · ')+(q.mov.length>2?' · +'+(q.mov.length-2):'');
  $('cap').innerHTML=`Liquidità ${eur(q.liq)} · Investimenti ${eur(q.inv)}${q.chk?`<br>Controllo · scarto <span style="color:${col(q.chk.scarto)}">${sg(q.chk.scarto)}</span>`:''}${m?'<br>'+m:''}`;return}
- if(CUR.ba){svg.querySelector('.sd').setAttribute('opacity',q.g?0:1);$('val').innerHTML=money(q.v);const cb=$('capb');if(cb)cb.innerHTML=q.g?`${esc(String(q.g[2]||'').trim()||'Scommessa')} <span style="white-space:nowrap;color:${q.w?VERDE:ROSSO}">${sg(q.x0)}</span>`:CAPB;if(q.g)$('lab').textContent=`${giorno(q.t)}, ${new Date(q.t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`;else $('lab').textContent='Bankroll · '+giorno(q.t)+(rBa==='1g'?', '+new Date(q.t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'');$('pc').outerHTML=resaBa(CUR.p[0],q);return}
+ if(CUR.ba){svg.querySelector('.sd').setAttribute('opacity',q.g?0:1);$('val').innerHTML=money(q.v);const cb=$('capb');if(cb)cb.innerHTML=q.g?`${esc(String(q.g[2]||'').trim()||'Scommessa')} <span style="white-space:nowrap;color:${q.w?VERDE:ROSSO}">${sg(q.x0)}</span>`:CAPB;if(q.g&&rBa!=='1g')$('lab').textContent=`${giorno(q.t)}, ${new Date(q.t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`;else $('lab').textContent='Bankroll · '+giorno(q.t);$('pc').outerHTML=resaBa(CUR.p[0],q);return}
  if(CUR.inv){$('val').innerHTML=money(rd(q.val+CUR.fisso));$('lab').textContent='Investimenti · '+giorno(q.t)+(CUR.ora?', '+new Date(q.t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'');$('pc').outerHTML=boxResa(resa(CUR.p,q));return}
 }
 document.addEventListener('pointerdown',e=>{const c=e.target.closest('.chart');if(!c||!CUR)return;scrub=true;point(e)});
@@ -645,7 +647,7 @@ const aperto=()=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'
 function dalVivo(){if(document.hidden||performance.now()-ultimaV<55000||(vivi&&!aperto()))return;ultimaV=performance.now();fetch(SERV).then(r=>r.ok?r.json():null).then(d=>{if(!d||JSON.stringify(d)===JSON.stringify(vivi))return;vivi=d;unisci();ridisegna()}).catch(()=>{})}
 dalVivo();setInterval(dalVivo,60000);document.addEventListener('visibilitychange',dalVivo);
 leggiBa();setInterval(leggiBa,60000);document.addEventListener('visibilitychange',leggiBa);
-const V='61';
+const V='62';
 // Aggiornamento automatico: controlla ogni 5 secondi mentre l'app è aperta e ricarica da sola, restando nella stessa schermata
 function versione(){if(location.protocol==='file:'||document.hidden)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const n=t.trim();if(!/^\d+$/.test(n)||n===V||location.search==='?v='+n||tab==='add'||G||D||scrub||document.activeElement.matches('input,select'))return;try{sessionStorage.setItem('posto',JSON.stringify([tab,sub,scrollY]))}catch(e){}location.replace('?v='+n)}).catch(()=>{})}
 try{const x=JSON.parse(sessionStorage.getItem('posto'));sessionStorage.removeItem('posto');if(x){[tab,sub]=x;render();scrollTo(0,x[2])}}catch(e){}
