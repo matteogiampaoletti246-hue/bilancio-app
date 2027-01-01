@@ -77,6 +77,8 @@ nav svg,.tool svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-wi
 .ren{margin:10px 0;padding:17px 16px 18px;border-radius:28px;background:var(--g);color:#0d2a20;text-align:center}.ren.giu{background:var(--r);color:#380913}.ren span,.ren b,.ren i{display:block}.ren span{font-size:14px;font-weight:600;opacity:.78}.ren b{font-size:48px;font-weight:800;letter-spacing:-2px;line-height:1.12}.ren i{font-style:normal;font-weight:700}.lt .ren{color:#fff}.lt .ren span{opacity:.9}
 .quando{min-height:46px}.quando input{width:auto;min-width:0;padding:8px 0;border:0;background:none;text-align:right;color:inherit;-webkit-appearance:none;appearance:none}
 .due{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chs{display:flex;gap:8px;margin:0 -16px 12px;padding:0 16px;overflow-x:auto;scrollbar-width:none}.chs::-webkit-scrollbar{display:none}.chs .pil{flex:none;padding:10px 16px;font-size:14px}.chs .pil[aria-pressed=true]{background:var(--a);color:var(--btx);border-color:transparent;font-weight:600}
+.pag>button{width:100%;padding:0;border:0;border-radius:0;background:none;text-align:left}.pag .fr{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.5;transition:transform .2s}.pag [aria-expanded=true] .fr{transform:rotate(180deg)}
 /* tema chiaro */
 html.lt{color-scheme:light;--g:#0b8a57;--r:#d23b4b;--a:#14213d;--card:#fff;--bd:transparent;--btn:#14213d;--sf:#edf0f4;--w:20,33,61;--w1:20,33,61;--w2:255,255,255;--w3:20,33,61;--n:20,33,61;--nk:.2;--ac:20,33,61;--ac2:20,33,61;--gv:11,138,87;--rv:210,59,75;--tx:#14213d;--t0:#14213d;--sel:#14213d;--gr1:#6a748a;--gr2:#556079;--oro:#14213d;--riga:#fff;--nuova:#dcefe6;--tenda:#fff;--dk:#fff;--btx:#fff;--velo:rgba(20,33,61,.38);--alto:#14213d;--c1:#e09a2f;--c2:#7c6cf0;--c3:#3f7be0;--c4:#8a63e8;--c5:#d04a98;--c6:#0f8fa8;--c7:#d9553f;--c8:#14213d;--c9:#5b93f0;--c10:#e0607a;--c11:#2aa6bd;--v1:#6d5be0;--v2:#3f7be0;--v3:#c9701a;--v4:#c2478a;--v5:#1c86b8;--l1:#14213d;--l2:#14213d;--l3:#14213d;--bo:#fff;--bk:#fff}
 .lt body::before{background:#edf0f4}.lt #alto{height:env(safe-area-inset-top,0px);opacity:1}
@@ -141,8 +143,8 @@ const field=(id,label,v)=>`<div class="r c"><label for="${id}">${label}</label><
 function render(){
 if(scrub)return;
 const k=calc(),last=S.checks[S.checks.length-1];let h='';
-document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));
-const ni=PAG.indexOf(tab),ind=document.querySelector('.ind');ind.style.opacity=ni<0?0:1;if(ni>=0&&!D)ind.style.transform=`translateX(${ni*100}%)`;
+document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===(tab==='sto'?'bet':tab)));
+const ni=PAG.indexOf(tab==='sto'?'bet':tab),ind=document.querySelector('.ind');ind.style.opacity=ni<0?0:1;if(ni>=0&&!D)ind.style.transform=`translateX(${ni*100}%)`;
 if(tab==='home'){
 const dt=new Date().toLocaleDateString('it-IT',{day:'numeric',month:'long'});
 h=`<div class="r"><div class="s" id="lab">Totale · ${dt}</div>${ASP}<button class="tool" id="agg" aria-label="Aggiorna prezzi"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2 6M20 4v7h-7"/></svg></button></div>
@@ -161,7 +163,7 @@ if(tab==='log'){
 const rows=sub==='checks'?S.checks.map((c,i)=>row(i,schedaC(c,i),det===i?detail(c):'')):S.moves.map((m,i)=>row(i,`<div>${esc(m.t)}<div class="s">${esc(m.d)}</div></div><b style="color:${col(m.v)};white-space:nowrap">${sg(m.v)}</b>`));
 if(sub==='moves')h=mesi();else h=`<div id="pane"><div class="seg"><button data-s="moves" aria-pressed="${sub==='moves'}">Movimenti</button><button data-s="checks" aria-pressed="${sub==='checks'}">Controlli</button></div>${moduloC()}${graficoC()}${rows.reverse().join('')||'<p class="s">Ancora niente qui.</p>'}</div>`}
 if(tab==='chart')h=chart();
-if(tab==='bet')h=paginaBa();
+if(tab==='bet')h=paginaBa();if(tab==='sto')h=paginaStorico();
 if(tab==='home'&&!S.hold&&!S.checks.length)h+=`<label class="p imp">Importa backup<input type="file" id="imp" accept=".json" hidden></label>`;
 $('app').innerHTML=h;occM=false;if(tab==='home')setTimeout(scaldaLoghi,400);evidenzia();caricaLoghi();const add=tab==='add';document.documentElement.classList.toggle('fermo',add);$('nav').hidden=add}
 let mese=null;
@@ -445,7 +447,17 @@ else if(/^\d$/.test(k)){const t=FG.txt==='0'?k:FG.txt+k;if(/^\d{1,5}(,\d{0,2})?$
 else{const{n,id}=FG,x=valFoglio(),E=((S.ext=S.ext||{})[n]=S.ext[n]||[]);if(k==='via')S.ext[n]=E.filter(e=>e.id!==id);else{if(!x){$('exv').animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:180});return}
 const t=$('exn').value.trim()||'Extra',e=E.find(e=>e.id===id);if(e){e.t=t;e.x=x}else E.push({id:Date.now(),t,x,d:today()})}apAm=n;chiudiFoglio();save();render();return}
 mostraFoglio()}
-function amiciBa(){let h='<h2>Conti con gli amici</h2>';
+let stoA='',stoAp=null,stoY=0;
+function tornaSto(){if(tab!=='sto')return;vai('bet');scrollTo(0,stoY)}
+function paginaStorico(){trovaAmici();const T=[...(S.sto||[])].sort((a,b)=>b.t-a.t),nomi=[...new Set([...AMICI.map(a=>a[0]),...T.map(p=>p.n)])];if(stoA&&!nomi.includes(stoA))stoA='';
+const av=(n,c=(AMICI.find(a=>a[0]===n)||[0,'var(--c9)'])[1])=>`<span class="av" style="color:${c};background:color-mix(in srgb,${c} 15%,transparent);border:1px solid color-mix(in srgb,${c} 40%,transparent)">${esc(n[0])}</span>`,
+P=T.filter(p=>!stoA||p.n===stoA),ric=rd(P.reduce((a,p)=>a+Math.max(0,p.x),0)),inv=rd(P.reduce((a,p)=>a-Math.min(0,p.x),0)),anno=new Date().getFullYear(),
+quando=t=>{const d=new Date(t);return d.toLocaleDateString('it-IT',{day:'numeric',month:'long',...(d.getFullYear()!==anno&&{year:'numeric'})})},
+corta=t=>{const d=new Date(t);return d.toLocaleDateString('it-IT',{day:'numeric',month:'short',...(d.getFullYear()!==anno&&{year:'numeric'})})},
+quanti=p=>{const e=p.g.filter(v=>v.ex).length,n=p.g.length-e;return[n&&n+(n>1?' giocate':' giocata'),e&&e+' extra'].filter(Boolean).join(' + ')},verso=p=>p.x>0?'Ricevuti':p.x<0?'Inviati':'Pari';
+return`<div class="nm" style="gap:12px;margin-bottom:16px"><button class="tool" data-sto="via" aria-label="Torna al Bankroll"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b style="font-size:21px">Storico Pagamenti</b></div>`+(T.length?`<div class="chs">${['',...nomi].map(n=>`<button class="pil" data-sta="${esc(n)}" aria-pressed="${stoA===n}">${n?esc(n):'Tutti'}</button>`).join('')}</div>
+<div class="c">${stoA?`<div class="nm">${av(stoA)}<div><b style="font-size:19px">${esc(stoA)}</b><div class="s">${P.length===1?'1 pagamento':P.length+' pagamenti'}</div></div></div>`:''}<div class="pl" style="margin-top:${stoA?12:0}px"><div><span class="s">Ricevuti</span><b style="color:var(--g)">${eur(ric)}</b></div><div><span class="s">Inviati</span><b style="color:var(--r)">${eur(inv)}</b></div></div></div>`+(P.length?P.map(p=>{const ap=stoAp===p.id;return`<div class="c pag"><button class="r" data-stp="${p.id}" aria-expanded="${ap}"><span class="nm">${stoA?'':av(p.n)}<span><b>${stoA?quando(p.t):esc(p.n)}</b><br><span class="s">${stoA?verso(p)+', ':corta(p.t)+' · '}${quanti(p)}</span></span></span><span class="nm" style="gap:6px"><b style="color:${p.x?col(p.x):'inherit'};white-space:nowrap">${sg(p.x)}</b><svg class="fr" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></button>${ap?`<div class="conto">${[...p.g].reverse().map(v=>`<div class="r gio"><span><div>${esc(v.n)}</div><div class="s">${v.ex?esc(v.d||'')+' · extra':`${gmese(v.t)} · ${v.e===1?'vinta':'persa'} · ${eur(v.v)} a ${String(v.q).replace('.',',')}`}</div></span><b style="color:${v.x?col(v.x):'inherit'}">${sg(v.x)}</b></div>`).join('')}</div>`:''}</div>`}).join(''):`<p class="s" style="text-align:center">Nessun pagamento con ${esc(stoA)}.</p>`):`<div class="c"><b>Ancora nessun pagamento</b><div class="s" style="margin-top:3px">Quando premi Saldato, lo ritrovi qui.</div></div>`)}
+function amiciBa(){let h='<div class="r" style="margin:22px 0 10px"><h2 style="margin:0">Conti con gli amici</h2><button class="pil" data-sto="apri">Storico Pagamenti ›</button></div>';
 if(!S.dal||modDal)return h+`<div class="c"><b>Da che giorno contiamo?</b><div class="s">Il primo giorno che non avete ancora saldato. Le giocate precedenti non contano.</div><div class="r" style="margin-top:8px"><label for="dal0">Giorno</label><input id="dal0" type="date" max="${iso(Date.now())}" value="${esc(T.dal0??(S.dal||''))}"></div><button class="p" id="dalok">Inizia a contare</button></div>`;
 const C=conti();let no=0;h+='<div class="c" style="padding:4px 18px">'+AMICI.map(([n,c])=>{const a=C[n],s=(S.sal||{})[n],ap=apAm===n,L=a.L;no+=a.no;
 const E=a.E,tot=L.length+E.length,quanti=[L.length&&L.length+(L.length>1?' giocate':' giocata'),E.length&&E.length+' extra'].filter(Boolean).join(' + ');
@@ -460,17 +472,20 @@ const sitoDi=k=>S.sit.L.find(x=>x.k===k),coloreSito=k=>COLSI[S.sit.L.findIndex(x
 // g: quanto esce dal sito quando si gioca (st) e quanto rientra quando finisce (inc)
 function sulSito(g){const mia=+g[3]||0,q=+g[4]||1,p=+g[6]||0,e=g[5],N=leggiNota(g[9]);if(N.some(o=>o.m))return null;const am=N.filter(o=>o.v>0),su=am.reduce((a,o)=>a+o.v,0),ap=apertaG(g);
 return{g,mia,am,su,ap,st:rd(mia+su),inc:ap?0:e===1?rd(mia+p+am.reduce((a,o)=>a+o.v*(o.q||q),0)):e===2?rd(mia+p):rd((mia+su)*(1+(mia?p/mia:0)))}}
+// aggiunta: la giocata non c'era nell'elenco letto prima di scrivere il saldo (x.vi), qualunque sia la sua ora
+const MESE30=2592e6,aggiunta=(x,g)=>x.vi?g[1]*1000>x.t-MESE30&&!x.vi.includes(g[0]):x.mi!==undefined&&+g[0]>x.mi;
 function contoSito(x){trovaAmici();let v=x.s,gioco=0,amici=0,ult=0;const E=[];
-GIO.forEach(g=>{if(S.sit.bk[g[7]||0]!==x.k)return;ult=Math.max(ult,g[1]*1000);const t=g[1]*1000,si=(x.si||[]).includes(g[0]),prima=!si&&(x.ap.includes(g[0])||(t>x.lr&&t<=x.t));if(!si&&!prima&&t<=x.t)return;const o=sulSito(g);if(!o)return;v+=(prima?0:-o.st)+o.inc;if(o.ap){gioco+=o.st;amici+=o.su}E.push({t,o})});
+GIO.forEach(g=>{if(S.sit.bk[g[7]||0]!==x.k)return;ult=Math.max(ult,g[1]*1000);const t=g[1]*1000,si=(x.si||[]).includes(g[0])||(aggiunta(x,g)&&t<=x.lr&&!(x.no||[]).includes(g[0])),prima=!si&&(x.ap.includes(g[0])||(t>x.lr&&t<=x.t));if(!si&&!prima&&t<=x.t)return;const o=sulSito(g);if(!o)return;v+=(prima?0:-o.st)+o.inc;if(o.ap){gioco+=o.st;amici+=o.su}E.push({t,o})});
 S.sit.mv.forEach(m=>{if(m.t<=x.t)return;const d=(m.a===x.k?m.v:0)-(m.da===x.k?m.v:0);if(d){v+=d;E.push({t:m.t,m,d})}});
 return{x,v:rd(v),gioco:rd(gioco),amici:rd(amici),ult,E:E.sort((a,b)=>b.t-a.t)}}
 const statoSito=c=>{if(c.v<0)return['da correggere','var(--r)'];if(c.gioco)return[eur(c.gioco)+' in gioco','var(--c1)'];if(!c.ult)return['nessuna giocata',''];const g=Math.floor((new Date().setHours(0,0,0,0)-new Date(c.ult).setHours(0,0,0,0))/864e5);return[g<1?'giocato oggi':g===1?'giocato ieri':`fermo da ${g} giorni`,'']};
 // giocate con un'ora precedente al saldo ma arrivate dopo che l'hai scritto: solo tu sai se il saldo le comprendeva già, quindi si chiede
 // (per i saldi scritti prima di questa versione: quelle dello stesso giorno)
 function daChiarire(){trovaAmici();const Q=[];S.sit.L.forEach(x=>GIO.forEach(g=>{if(S.sit.bk[g[7]||0]!==x.k)return;const t=g[1]*1000,id=g[0];if(t>x.t||x.ap.includes(id)||(x.si||[]).includes(id)||(x.no||[]).includes(id))return;
-if(x.mi===undefined?iso(t)!==iso(x.t):!(+id>x.mi))return;const o=sulSito(g);if(o)Q.push({x,g,d:rd(o.inc-o.st)})}));return Q.sort((a,b)=>a.g[1]-b.g[1])}
+if(x.vi||x.mi!==undefined?!aggiunta(x,g):iso(t)!==iso(x.t))return;const o=sulSito(g);if(o)Q.push({x,g,d:rd(o.inc-o.st),gia:aggiunta(x,g)&&t<=x.lr})}));return Q.sort((a,b)=>a.g[1]-b.g[1])}
 const oraBreve=t=>new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'long'})+' alle '+new Date(t).toLocaleTimeString('it-IT',{hour:'numeric',minute:'2-digit'});
-function schedaChiarire(){const q=daChiarire()[0];if(!q)return'';const{x,g,d}=q,v=eur(Math.abs(d));
+function schedaChiarire(){const q=daChiarire()[0];if(!q)return'';const{x,g,d,gia}=q,v=eur(Math.abs(d));
+if(gia)return`<div class="c"><div class="nm">${icona(x.n)}<b>Aggiunta “${esc(g[2])}”, ${sg(d)}</b></div><div class="s" style="margin-top:8px">È del ${oraBreve(g[1]*1000)}, ma nella lettura precedente non c’era.</div><div class="siz"><button class="pil" data-sc="si" data-k="${x.k}" data-g="${g[0]}">Va bene</button><button class="pil" data-sc="no" data-k="${x.k}" data-g="${g[0]}">Era già nel saldo</button></div></div>`;
 return`<div class="c"><div class="nm">${icona(x.n)}<b>“${esc(g[2])}” era già nel saldo?</b></div><div class="s" style="margin-top:8px">È del ${oraBreve(g[1]*1000)}. Il saldo di ${esc(x.n)} (${eur(x.s)}) l’hai scritto dopo, il ${oraBreve(x.t)}.</div><div class="siz"><button class="pil" data-sc="no" data-k="${x.k}" data-g="${g[0]}">Sì, c’era già</button><button class="pil" data-sc="si" data-k="${x.k}" data-g="${g[0]}">${d<0?'No, togli ':'No, aggiungi '}${v}</button></div></div>`}
 // numeri di sito letti da Bet-Analytix e non ancora abbinati a un nome
 function daAbbinare(){const M=new Map();GIO.forEach(g=>{const b=g[7]||0;if(b===B365||S.sit.bk[b]!==undefined||g[1]*1000<Date.now()-45*864e5)return;const o=M.get(b)||{b,n:0,g};o.n++;if(g[1]>=o.g[1])o.g=g;M.set(b,o)});return[...M.values()].sort((a,b)=>!a.b-!b.b||b.n-a.n)}
@@ -512,7 +527,7 @@ const testaS=(t,x='')=>`<div class="r">${x||`<b style="font-size:18px">${t}</b>`
 // primo avvio e siti aggiunti dopo
 function apriSaldi(b,k){const n=k&&SITI.find(x=>x[0]===k)[1];FS={t:b||k?'altro':'inizia',b:b?+b:null};foglioSiti('Saldi',b||k?(n?testaS('',`<div class="nm">${icona(n)}<b style="font-size:18px">${esc(n)}</b></div>`):testaS('Un altro sito'))+`<div class="cf"${n?' hidden':''} style="padding:4px 14px"><input id="snn" placeholder="Nome del sito" autocomplete="off" maxlength="24" value="${esc(n||'')}" style="width:100%;text-align:left"></div>${campoS('sn0','','Saldo di oggi')}<p class="s" id="ee" style="color:var(--r);opacity:1;margin:8px 4px 0" hidden></p><button class="p" data-fs="ok">Aggiungi</button>`
 :testaS('Quanto hai adesso?')+`<p class="s" style="margin:4px 0 2px">Copia il saldo disponibile che vedi in ogni sito. Se non lo usi, lascia vuoto.</p>${SITI.map(([k,n])=>campoS('s_'+k,icona(n),n)).join('')}<button class="p" data-fs="ok">Inizia</button>`);alza()}
-const saldoNuovo=(k,n,v)=>({k,n,s:rd(v),t:Date.now(),lr:(S.ba&&S.ba.ora)||Date.now(),si:[],no:[],mi:Math.max(0,...GIO.map(g=>+g[0]||0)),ap:GIO.filter(g=>g[7]!==B365&&apertaG(g)).map(g=>g[0])});
+const saldoNuovo=(k,n,v)=>({k,n,s:rd(v),t:Date.now(),lr:(S.ba&&S.ba.ora)||Date.now(),si:[],no:[],vi:GIO.filter(g=>g[1]*1000>Date.now()-MESE30).map(g=>g[0]),ap:GIO.filter(g=>g[7]!==B365&&apertaG(g)).map(g=>g[0])});
 function apriSito(k){const x=sitoDi(k);if(!x)return;const c=contoSito(x);FS={t:'sito',k};
 foglioSiti(x.n,testaS('',`<div class="nm">${icona(x.n)}<b style="font-size:19px">${esc(x.n)}</b></div>`)+`<div class="big" style="margin-top:12px;${c.v<0?'color:var(--r)':''}">${money(c.v)}</div><div class="pl"><div><span class="s">In gioco</span><b>${eur(c.gioco)}</b></div><div><span class="s">di cui amici</span><b>${eur(c.amici)}</b></div></div>
 <div class="conto">${c.E.slice(0,5).map(({o,m,d})=>m?rigaVia('v'+m.id,`<span><div>${m.da==='banca'?'Depositati':m.a==='banca'?'Prelevati':m.a===k?'Arrivati da '+esc((sitoDi(m.da)||{n:'altro sito'}).n):'Spostati su '+esc((sitoDi(m.a)||{n:'altro sito'}).n)}</div><div class="s">${gmese(m.t)}</div></span><b>${sg(d)}</b>`):`<div class="r gio"><span><div>${esc(o.g[2])}</div><div class="s">${gmese(o.g[1]*1000)} · ${eur(o.mia)}${o.am.map(a=>` + ${eur(a.v)} ${esc(a.n)}`).join('')}</div></span><b style="color:${o.ap?'var(--c1)':col(o.inc-o.st)}">${o.ap?'in gioco':sg(rd(o.inc-o.st))}</b></div>`).join('')}<div class="r gio"><span class="s">Saldo scritto il ${gmese(x.t)}</span><b>${eur(x.s)}</b></div></div>
@@ -578,7 +593,7 @@ function rifaiCal(v){let c=$('cal');if(!c)return;const h=c.offsetHeight;c.outerH
 function apriCal(){let c=$('cal');if(!c||occM)return;if(apCal&&(gCal||(mCal!==null&&mCal!==meseOra()))){mCal=null;gCal=null;c.outerHTML=calendario();c=$('cal');c.offsetHeight}else if(apCal)mCal=null;apCal=!apCal;occM=true;setTimeout(()=>occM=false,460);c.classList.toggle('ap',apCal);c.querySelector('.cfr').setAttribute('aria-expanded',apCal);
 // se aperto finisce sotto la barra, la pagina scorre quanto basta
 if(apCal)setTimeout(()=>{if(!apCal||!c.isConnected)return;const q=c.getBoundingClientRect(),g=Math.min(q.bottom-(innerHeight-104),q.top-64);if(g>4)scrollBy({top:g,behavior:FERMO.matches?'auto':'smooth'})},440)}
-function clickBa(b){const d=b.dataset;if(clicSiti(b))return true;if(d.cg){gCal=gCal===+d.cg?null:+d.cg;rifaiCal();return true}if(d.cm){const[k0,k1]=mesiCal();mCal=Math.max(k0,Math.min(k1,(mCal??k1)+ +d.cm));gCal=null;rifaiCal(+d.cm);return true}if(d.fe){tastoOrdine(d.fe);return true}if(d.et){apriEtf(b);return true}if(d.cv){apriOrdine(d.k,+d.cv);return true}if(d.xo){if(!d.ok){d.ok=1;b.textContent='Elimina?';return true}remove(S.ops[+d.xo],'ops');return true}if(d.mh){cambiaMese(+d.mh);return true}if(b.id==='mha'){apriMese();return true}if(b.id==='nc'||b.id==='ncx'){nuovoC=b.id==='nc';T={};say('');document.activeElement.blur();render();scrollTo(0,0);if(nuovoC)leggiBa();return true}if(d.fg){tastoFoglio(d.fg);return true}if(d.ex){apriFoglio(d.ex,+d.id||0);return true}if(d.rb){rBa=d.rb;const da=GR&&{...GR,ys:GR.vis||GR.ys};render();trasforma(da)}
+function clickBa(b){const d=b.dataset;if(d.sto){if(d.sto==='via')tornaSto();else{stoY=scrollY;stoA='';stoAp=null;vai('sto')}return true}if(d.sta!==undefined){stoA=d.sta;stoAp=null;render();return true}if(d.stp){stoAp=stoAp===+d.stp?null:+d.stp;render();return true}if(clicSiti(b))return true;if(d.cg){gCal=gCal===+d.cg?null:+d.cg;rifaiCal();return true}if(d.cm){const[k0,k1]=mesiCal();mCal=Math.max(k0,Math.min(k1,(mCal??k1)+ +d.cm));gCal=null;rifaiCal(+d.cm);return true}if(d.fe){tastoOrdine(d.fe);return true}if(d.et){apriEtf(b);return true}if(d.cv){apriOrdine(d.k,+d.cv);return true}if(d.xo){if(!d.ok){d.ok=1;b.textContent='Elimina?';return true}remove(S.ops[+d.xo],'ops');return true}if(d.mh){cambiaMese(+d.mh);return true}if(b.id==='mha'){apriMese();return true}if(b.id==='nc'||b.id==='ncx'){nuovoC=b.id==='nc';T={};say('');document.activeElement.blur();render();scrollTo(0,0);if(nuovoC)leggiBa();return true}if(d.fg){tastoFoglio(d.fg);return true}if(d.ex){apriFoglio(d.ex,+d.id||0);return true}if(d.rb){rBa=d.rb;const da=GR&&{...GR,ys:GR.vis||GR.ys};render();trasforma(da)}
 else if(d.vg){apAm=apAm===d.vg?null:d.vg;render()}else if(d.dal){modDal=true;render()}
 else if(b.id==='dalok'){const v=$('dal0').value;if(!v||v>iso(Date.now())){say('Scegli un giorno.');scrollTo(0,0);return true}S.dal=v;delete T.dal0;modDal=false;document.activeElement.blur();save();render()}
 else if(d.sal){if(!d.ok){d.ok=1;b.textContent='Confermi?';return true}const c=conti()[d.sal],ids=c.L.map(o=>o.g[0]),s=(S.sal=S.sal||{})[d.sal]||{ids:[]},ora=Date.now();segnaStorico(d.sal,ora,vociSaldo(c.L,c.E));if(S.rv&&c.x)S.rv.E.push({id:ora,t:ora,n:d.sal,v:rd(c.x)});const X=(S.ext||{})[d.sal];if(X){S.ext[d.sal]=X.filter(e=>!e.s);S.ext[d.sal].forEach(e=>e.s=1)}S.sal[d.sal]={ids:[...s.ids,...ids],d:today(),u:ids,q:ora};apAm=null;save();render()}
@@ -715,16 +730,16 @@ if(lista==='ops'&&x.t){const e=x.q>0?x.eur:-x.eur,c=S.checks.find(c=>c.id>x.t);i
 if(lista==='checks')annulla(x,i);T={};save()}
 // dock: tieni premuto e scorri, la bolla segue il dito e la pagina cambia quando arrivi su un'icona
 let D=null,dockT=-1e4;const dock=document.querySelector('.dock'),bolla=dock.querySelector('.ind');
-const posto=(t,s)=>PAG.indexOf(t)+(t==='log'&&s==='checks'?.5:0);
+const posto=(t,s)=>t==='sto'?1.5:PAG.indexOf(t)+(t==='log'&&s==='checks'?.5:0);
 function vai(t,s2){if(s2===undefined)s2=t==='log'?'moves':sub;if(t===tab&&(t!=='log'||s2===sub))return;const da=posto(tab,sub),a=posto(t,s2),v=a>da?1:-1,app=$('app'),q=app.getBoundingClientRect();document.activeElement.blur();document.querySelectorAll('.ombra').forEach(o=>o.remove());
 let o=null;if(da>=0&&app.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches){o=document.createElement('div');o.className='ombra';const i=document.createElement('div');i.style.cssText=`left:${q.left}px;top:${q.top}px;width:${q.width}px`;i.append(...app.childNodes);o.append(i)}
 G=null;fresh=null;det=null;selC=null;selA=null;mH=null;apM=false;apE=null;mCal=null;gCal=null;apCal=false;if(nuovoC){nuovoC=false;T={}}sub=s2;tab=t;render();scrollTo(0,0);if(!o)return;app.after(o);app.getAnimations().forEach(x=>x.cancel());
 o.animate([{opacity:1,transform:'none'},{opacity:0,transform:`translate3d(${-22*v}%,0,0)`}],{duration:200,easing:'ease-out',fill:'forwards'}).onfinish=()=>o.remove();
 app.animate([{opacity:0,transform:`translate3d(${22*v}%,0,0)`},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.8,.25,1)'})}
-function dockA(x){const b=dock.getBoundingClientRect();D.m=Math.max(0,Math.min(3,(x-b.left-5)/(b.width-10)*4-.5));const n=PAG.indexOf(tab);if(Math.abs(D.m-n)>.58)vai(PAG[Math.round(D.m)])}
+function dockA(x){const b=dock.getBoundingClientRect();D.m=Math.max(0,Math.min(3,(x-b.left-5)/(b.width-10)*4-.5));const n=PAG.indexOf(tab==='sto'?'bet':tab);if(Math.abs(D.m-n)>.58)vai(PAG[Math.round(D.m)])}
 function dockPasso(d,t){if(D!==d)return;const dt=Math.max(0,Math.min(40,t-d.t));d.t=t;d.p+=(d.m-d.p)*(1-Math.exp(-dt/38));d.z+=(1-d.z)*(1-Math.exp(-dt/60));bolla.style.transform=`translateX(${d.p*100}%) scale(${1+.1*d.z},${1+.16*d.z})`;requestAnimationFrame(t=>dockPasso(d,t))}
-function dockGiu(x){const n=Math.max(0,PAG.indexOf(tab)),d=D={p:n,m:n,z:0,da:tab,t:performance.now()};dockT=d.t;dock.classList.add('giu');requestAnimationFrame(t=>dockPasso(d,t));dockA(x)}
-function dockSu(){if(!D)return;const rip=D.da==='log'&&tab==='log'&&sub==='checks';D=null;dockT=performance.now();dock.classList.remove('giu');bolla.offsetWidth;bolla.style.transform=`translateX(${Math.max(0,PAG.indexOf(tab))*100}%)`;if(rip)vai('log','moves')}
+function dockGiu(x){const n=Math.max(0,PAG.indexOf(tab==='sto'?'bet':tab)),d=D={p:n,m:n,z:0,da:tab,t:performance.now()};dockT=d.t;dock.classList.add('giu');requestAnimationFrame(t=>dockPasso(d,t));dockA(x)}
+function dockSu(){if(!D)return;const rip=D.da==='log'&&tab==='log'&&sub==='checks',sto=D.da==='sto';D=null;dockT=performance.now();dock.classList.remove('giu');bolla.offsetWidth;bolla.style.transform=`translateX(${Math.max(0,PAG.indexOf(tab==='sto'?'bet':tab))*100}%)`;if(rip)vai('log','moves');else if(sto&&tab==='sto')tornaSto()}
 // dito: eventi touch (su iPhone arrivano sempre anche se la pagina cambia sotto); mouse: eventi pointer
 dock.addEventListener('touchstart',e=>{e.preventDefault();if(e.touches.length===1)dockGiu(e.touches[0].clientX)},{passive:false});
 dock.addEventListener('touchmove',e=>{e.preventDefault();if(D)dockA(e.touches[0].clientX)},{passive:false});
@@ -738,7 +753,7 @@ addEventListener('blur',dockSu);document.addEventListener('visibilitychange',doc
 let W=null;const GIRO=[['home'],['bet'],['chart'],['log','moves'],['log','checks']];
 addEventListener('touchstart',e=>{W=null;if(e.touches.length!==1||tab==='add'||e.target.closest('nav,.chart,.mesi,#foglio,input:focus'))return;const r=e.target.closest('.sw'),t=e.touches[0];W={x:t.clientX,y:t.clientY,r,ap:!!r&&r.classList.contains('open')}},{passive:true});
 addEventListener('touchmove',e=>{if(!W)return;const t=e.touches[0],dx=t.clientX-W.x,dy=Math.abs(t.clientY-W.y);if(dy>14&&dy>Math.abs(dx)){W=null;return}if(Math.abs(dx)<48||Math.abs(dx)<dy*1.7)return;
-if(W.r&&(dx<0||W.ap)){W=null;return}W=null;const i=GIRO.findIndex(g=>g[0]===tab&&(tab!=='log'||g[1]===sub)),g=GIRO[i+(dx<0?1:-1)];if(i>=0&&g)vai(g[0],g[1])},{passive:true});
+if(W.r&&(dx<0||W.ap)){W=null;return}W=null;if(tab==='sto'){if(dx>0)tornaSto();return}const i=GIRO.findIndex(g=>g[0]===tab&&(tab!=='log'||g[1]===sub)),g=GIRO[i+(dx<0?1:-1)];if(i>=0&&g)vai(g[0],g[1])},{passive:true});
 let G=null,prima='home';
 const alto=()=>$('alto').classList.toggle('on',scrollY>4);addEventListener('scroll',alto,{passive:true});
 document.addEventListener('touchmove',e=>{if(tab==='add')e.preventDefault()},{passive:false});
@@ -790,7 +805,7 @@ const aperto=()=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'
 function dalVivo(){if(document.hidden||performance.now()-ultimaV<55000||(vivi&&!aperto()))return;ultimaV=performance.now();fetch(SERV).then(r=>r.ok?r.json():null).then(d=>{if(!d||JSON.stringify(d)===JSON.stringify(vivi))return;vivi=d;unisci();ridisegna()}).catch(()=>{})}
 dalVivo();setInterval(dalVivo,60000);document.addEventListener('visibilitychange',dalVivo);
 leggiBa();setInterval(leggiBa,60000);document.addEventListener('visibilitychange',leggiBa);
-const V='80';
+const V='81';
 // Aggiornamento automatico: controlla ogni 5 secondi mentre l'app è aperta e ricarica da sola, restando nella stessa schermata
 function versione(){if(location.protocol==='file:'||document.hidden)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const n=t.trim();if(!/^\d+$/.test(n)||n===V||location.search==='?v='+n||tab==='add'||G||D||scrub||document.activeElement.matches('input,select'))return;try{sessionStorage.setItem('posto',JSON.stringify([tab,sub,scrollY]))}catch(e){}location.replace('?v='+n)}).catch(()=>{})}
 try{const x=JSON.parse(sessionStorage.getItem('posto'));sessionStorage.removeItem('posto');if(x){[tab,sub]=x;render();scrollTo(0,x[2])}}catch(e){}
