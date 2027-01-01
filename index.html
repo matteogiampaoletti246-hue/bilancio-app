@@ -526,10 +526,11 @@ function recuperaStorico(){S.sto=[];for(const n in S.sal||{}){const s=S.sal[n];i
 // Data e importo vengono da Revolut, se c'era già; le altre giocate finiscono in un solo pagamento con data indicativa (z)
 function recuperaVecchi(){for(const n in S.sal||{}){const s=S.sal[n],mie=S.sto.filter(p=>p.n===n),gia=new Set(mie.flatMap(p=>p.g.map(v=>v.t+'|'+v.n)));
 let R=GIO.filter(g=>s.ids.includes(g[0])&&!gia.has(g[1]*1000+'|'+String(g[2]||''))).flatMap(g=>quote(g).filter(o=>o.n===n&&o.x!==null)).sort((a,b)=>a.g[1]-b.g[1]);
-((S.rv&&S.rv.E)||[]).filter(e=>e.n===n&&!mie.some(p=>p.id===e.id)).sort((a,b)=>a.t-b.t).forEach(e=>{
-// di quelle giocate prima del pagamento, le ultime la cui somma torna (o ci va più vicino); le precedenti erano già state saldate
-const C=R.filter(o=>o.g[1]*1000<=e.t);let da=0,best=Infinity,so=0;for(let i=C.length-1;i>=0;i--){so=rd(so+C[i].x);const k=Math.abs(rd(so-e.v));if(k<=best){best=k;da=i}}
-const U=C.slice(da),g=vociSaldo(U,[]),d=rd(e.v-g.reduce((a,v)=>a+v.x,0));R=R.filter(o=>!U.includes(o));if(d)g.push({n:'Extra e correzioni',d:gmese(e.t),x:d,ex:1});segnaStorico(n,e.t,g,e.id)});
+// dal pagamento più recente al più vecchio: le ultime giocate la cui somma fa esattamente l'importo.
+// Se non torna al centesimo c'erano degli extra: al più vecchio vanno tutte le giocate rimaste, agli altri quelle che ci vanno più vicino
+((S.rv&&S.rv.E)||[]).filter(e=>e.n===n&&!mie.some(p=>p.id===e.id)).sort((a,b)=>b.t-a.t).forEach((e,i,P)=>{const C=R.filter(o=>o.g[1]*1000<=e.t);let da=0,best=Infinity,so=0;
+for(let j=C.length-1;j>=0;j--){so=rd(so+C[j].x);const k=Math.abs(rd(so-e.v));if(k<best){best=k;da=j}}
+if(best&&i===P.length-1)da=0;const U=C.slice(da),g=vociSaldo(U,[]),d=rd(e.v-g.reduce((a,v)=>a+v.x,0));R=R.filter(o=>!U.includes(o));if(d)g.push({n:'Extra e correzioni',d:gmese(e.t),x:d,ex:1});segnaStorico(n,e.t,g,e.id)});
 if(R.length){const t=R[R.length-1].g[1]*1000;segnaStorico(n,t,vociSaldo(R,[]));S.sto[S.sto.length-1].z=1}}}
 function annullaSaldo(n){const s=S.sal[n];if(S.sto)S.sto=S.sto.filter(p=>p.id!==s.q);if(S.rv)S.rv.E=S.rv.E.filter(e=>e.id!==s.q);s.ids=s.ids.filter(i=>!s.u.includes(i));((S.ext||{})[n]||[]).forEach(e=>delete e.s);delete s.u;delete s.d}
 function eliminaK(k){const id=+k.slice(1),t=k[0];if(t==='v')S.sit.mv=S.sit.mv.filter(m=>m.id!==id);else if(t==='s'){const e=S.rv.E.find(e=>e.id===id),s=e&&(S.sal||{})[e.n];if(s&&s.u&&s.q===id)annullaSaldo(e.n);else S.rv.E=S.rv.E.filter(e=>e.id!==id)}
@@ -806,7 +807,8 @@ document.addEventListener('change',async e=>{if(e.target.id!=='imp')return;try{c
 try{S={ops:[],...(JSON.parse(localStorage.getItem('bilancio'))||EMPTY)}}catch(e){S=structuredClone(EMPTY)}
 S.accounts.forEach(a=>{if(a.n==='Soldi Liquidi')a.n='Liquidità'});
 say('');$('nav').hidden=false;render();
-if(S&&!S.sto2&&GIO.length){trovaAmici();if(!S.sto)recuperaStorico();recuperaVecchi();S.sto2=1;try{localStorage.setItem('bilancio',JSON.stringify(S))}catch(e){}}
+// sto2 = 2: la prima ricostruzione poteva scambiare le giocate tra due pagamenti. I pagamenti ricostruiti stanno dopo uno più recente dello stesso amico: si tolgono e si rifanno
+if(S&&S.sto2!==2&&GIO.length){trovaAmici();if(!S.sto)recuperaStorico();else if(S.sto2)S.sto=S.sto.filter((p,i)=>!p.z&&!p.g.some(v=>v.n==='Extra e correzioni')&&!S.sto.slice(0,i).some(q=>q.n===p.n&&q.id>p.id));recuperaVecchi();S.sto2=2;try{localStorage.setItem('bilancio',JSON.stringify(S))}catch(e){}}
 // PokerStars entra da solo con saldo 0: il suo numero si abbina alla prima giocata
 if(S.sit&&!S.sit.ps){S.sit.ps=1;if(!sitoDi('pokerstars'))S.sit.L.push(saldoNuovo('pokerstars','PokerStars',0));try{localStorage.setItem('bilancio',JSON.stringify(S))}catch(e){}render()}
 try{const u=S.checks[S.checks.length-1],c=S.accounts[0];if(!localStorage.getItem('fix600')&&c&&u){if(c.v===600){c.v=rd(u.reale-(u.inv??S.invested));localStorage.setItem('bilancio',JSON.stringify(S))}localStorage.setItem('fix600','1')}}catch(e){}
@@ -821,7 +823,7 @@ const aperto=()=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'
 function dalVivo(){if(document.hidden||performance.now()-ultimaV<55000||(vivi&&!aperto()))return;ultimaV=performance.now();fetch(SERV).then(r=>r.ok?r.json():null).then(d=>{if(!d||JSON.stringify(d)===JSON.stringify(vivi))return;vivi=d;unisci();ridisegna()}).catch(()=>{})}
 dalVivo();setInterval(dalVivo,60000);document.addEventListener('visibilitychange',dalVivo);
 leggiBa();setInterval(leggiBa,60000);document.addEventListener('visibilitychange',leggiBa);
-const V='83';
+const V='84';
 // Aggiornamento automatico: controlla ogni 5 secondi mentre l'app è aperta e ricarica da sola, restando nella stessa schermata
 function versione(){if(location.protocol==='file:'||document.hidden)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const n=t.trim();if(!/^\d+$/.test(n)||n===V||location.search==='?v='+n||tab==='add'||G||D||scrub||document.activeElement.matches('input,select'))return;try{sessionStorage.setItem('posto',JSON.stringify([tab,sub,scrollY]))}catch(e){}location.replace('?v='+n)}).catch(()=>{})}
 try{const x=JSON.parse(sessionStorage.getItem('posto'));sessionStorage.removeItem('posto');if(x){[tab,sub]=x;render();scrollTo(0,x[2])}}catch(e){}
