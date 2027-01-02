@@ -519,10 +519,10 @@ let B=null,legB=false,ultB=0;try{B=JSON.parse(localStorage.getItem('rvb')||'null
 const salvaB=()=>{try{localStorage.setItem('rvb',JSON.stringify(B))}catch(e){}},collegatoB=()=>!!(B&&B.p&&S.rv),idB=()=>ultB=Math.max(Date.now(),ultB+2),
 tB=o=>new Date(o.d+'T12:00').getTime(),trovaB=i=>((B&&B.X)||[]).find(o=>o.i===i),avvisoB=()=>!B||!B.p?'':B.sc||Date.now()>B.f?'Accesso a Revolut scaduto':B.f-Date.now()<6048e5?'Accesso in scadenza il '+gmese(B.f):'';
 const paroleB=o=>' '+(o.n+' '+o.t).toLowerCase().replace(/[^a-zà-ÿ0-9]+/g,' ')+' ';
-function amicoB(o){trovaAmici();if(B.A&&B.A[o.n])return B.A[o.n];const w=paroleB(o),a=AMICI.find(a=>w.includes(' '+a[0].toLowerCase()+' '));return a?a[0]:null}
+function amicoB(o){trovaAmici();if(B.A&&B.A[o.n])return B.A[o.n];const w=paroleB(o),a=AMICI.find(a=>w.includes(' '+a[0].toLowerCase()+' '))||AMICI.find(a=>a[0].length>4&&(' '+o.n.toLowerCase()).includes(' '+a[0].toLowerCase()));return a?a[0]:null}
 function sitoB(o){const w=paroleB(o).replace(/ /g,''),x=[...((S.sit||{}).L||[]).map(x=>[x.k,x.n]),...SITI].find(([k,n])=>w.includes(n.toLowerCase().replace(/[^a-z0-9]/g,'')));return x?x[0]:null}
 const internoB=o=>/ (invest\w*|robo|savings|risparmi\w*|salvadanaio|pocket|vault|exchange\w*|cambio|trading|flexible|atm|prelievo|bancomat|cash|top up|ricarica|bet365) /.test(paroleB(o));
-function nomeB(x){const pers=/^(to|from|a|da|payment from|payment to|transfer to|transfer from|bonifico a|bonifico da|trasferimento a|trasferimento da)\s+/i;let n=String(x.n||x.t||'').trim();const p=pers.test(n)||pers.test(x.t||'');n=n.replace(pers,'').trim()||'Movimento Revolut';if(n===n.toUpperCase())n=n.toLowerCase().replace(/(^|[\s.'-])([a-zà-ÿ])/g,(m,a,b)=>a+b.toUpperCase());return{n:n.slice(0,40),p}}
+function nomeB(x){const pers=/^(to|from|a|da|payment from|payment to|transfer to|transfer from|bonifico a|bonifico da|trasferimento a|trasferimento da)\s+/i;let n=String(x.n||x.t||'').trim();const p=pers.test(n)||pers.test(x.t||'');n=n.replace(pers,'').replace(/^(https?:\/\/)?www\./i,'').trim()||'Movimento Revolut';if(n===n.toUpperCase()||n===n.toLowerCase()&&!n.includes('.'))n=n.toLowerCase().replace(/(^|[\s.'-])([a-zà-ÿ])/g,(m,a,b)=>a+b.toUpperCase());return{n:n.slice(0,40),p}}
 // lo stesso movimento già scritto a mano nell'app: stesso importo, al massimo tre giorni di distanza, ognuno usato una volta sola
 function giaB(o){const T=tB(o),am=amicoB(o),si=sitoB(o),vic=t=>Math.abs(t-T)<=3024e5,lib=y=>!y.rm&&!y.rb,
 E=()=>S.rv.E.find(e=>lib(e)&&e.v===o.v&&vic(e.t)&&(am?am===e.n:!si&&(o.v>0||o.p))),
@@ -535,10 +535,11 @@ function spostaB(o,k,prima){const t=prima?Math.min(tB(o),sitoDi(k).t):idB();S.si
 // il giorno in cui hai scritto il saldo del sito non si sa se il deposito c'era già: si chiede
 const incertoB=(o,k)=>{const x=sitoDi(k);return iso(x.t)===o.d&&x.t>(B.u||0)};
 function classificaB(o){const k=sitoB(o),x=k&&S.sit&&sitoDi(k);if(!amicoB(o)&&x&&!incertoB(o,k))spostaB(o,k,o.d<iso(x.t));else if(amicoB(o)||k||o.p||o.v>0||internoB(o))o.c='dub';else movB(o)}
+const uguB=(a,b)=>{const f=x=>x.toLowerCase().replace(/^www\./,'');return f(a)===f(b)};
 function registraB(L,da){const prima=!B.X,X=B.X=B.X||[],ids=new Set(L.map(x=>x.id)),vic=(y,o,g)=>Math.abs(tB(y)-tB(o))<=g*864e5;let nuovi=0;
 L.filter(x=>x.id&&x.d&&x.v&&(!x.val||x.val==='EUR')).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).forEach(x=>{const{n,p}=nomeB(x),o={id:x.id,i:x.id,d:x.d,v:x.v,n,t:x.t||'',ok:x.ok,...(p&&{p:1})};
 // la banca può cambiare codice (e qualche volta importo) quando un pagamento in sospeso diventa definitivo
-const y=X.find(y=>y.id===x.id)||X.find(y=>!ids.has(y.id)&&y.d>=da&&y.n===n&&y.v===x.v&&vic(y,o,4))||X.find(y=>!ids.has(y.id)&&!y.ok&&y.n===n&&y.v*x.v>0&&vic(y,o,7)&&Math.abs(y.v-x.v)<=Math.abs(y.v)*.25);
+const y=X.find(y=>y.id===x.id)||X.find(y=>!ids.has(y.id)&&y.d>=da&&uguB(y.n,n)&&y.v===x.v&&vic(y,o,4))||X.find(y=>!ids.has(y.id)&&!y.ok&&uguB(y.n,n)&&y.v*x.v>0&&vic(y,o,7)&&Math.abs(y.v-x.v)<=Math.abs(y.v)*.25);
 if(y){if(y.v!==x.v){const m=S.moves.find(m=>m.rb===y.i);if(m){const d=rd(x.v-m.v);m.v=x.v;if(m.a&&S.accounts[0])S.accounts[0].v=rd(S.accounts[0].v+d)}if(m||y.c==='dub')y.v=x.v}y.id=x.id;y.ok=y.ok||x.ok;return}
 X.push(o);if(prima||o.d<B.g){giaB(o);o.c='base'}else if(giaB(o))o.c='gia';else{classificaB(o);nuovi++}});
 X.forEach(o=>{if(o.c==='dub'&&giaB(o))o.c='gia'});const lim=iso(Date.now()-5184e6);B.X=X.filter(o=>o.d>=lim||o.c==='dub');return nuovi}
@@ -891,7 +892,7 @@ const aperto=()=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'
 function dalVivo(){if(document.hidden||performance.now()-ultimaV<55000||(vivi&&!aperto()))return;ultimaV=performance.now();fetch(SERV).then(r=>r.ok?r.json():null).then(d=>{if(!d||JSON.stringify(d)===JSON.stringify(vivi))return;vivi=d;unisci();ridisegna()}).catch(()=>{})}
 leggiB();setInterval(()=>leggiB(),60000);document.addEventListener('visibilitychange',()=>leggiB());dalVivo();setInterval(dalVivo,60000);document.addEventListener('visibilitychange',dalVivo);
 leggiBa();setInterval(leggiBa,60000);document.addEventListener('visibilitychange',leggiBa);
-const V='86';
+const V='87';
 // Aggiornamento automatico: controlla ogni 5 secondi mentre l'app è aperta e ricarica da sola, restando nella stessa schermata
 function versione(){if(location.protocol==='file:'||document.hidden)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const n=t.trim();if(!/^\d+$/.test(n)||n===V||(location.search.startsWith('?v='+n)&&performance.now()<45000)||tab==='add'||G||D||scrub||document.activeElement.matches('input,select'))return;try{sessionStorage.setItem('posto',JSON.stringify([tab,sub,scrollY]))}catch(e){}location.replace('?v='+n+(location.search.startsWith('?v='+n)?'&r='+Date.now():''))}).catch(()=>{})}
 try{const x=JSON.parse(sessionStorage.getItem('posto'));sessionStorage.removeItem('posto');if(x){[tab,sub]=x;render();scrollTo(0,x[2])}}catch(e){}
